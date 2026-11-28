@@ -1,0 +1,34 @@
+{
+  "dataset_rows": 2200,
+  "num_classes": 22,
+  "train_rows": 1760,
+  "test_rows": 440,
+  "selected_model": "RandomForestClassifier",
+  "comparison": [
+    {
+      "model": "RandomForestClassifier",
+      "cv_accuracy_mean": 0.9943181818181819,
+      "cv_accuracy_std": 0.004753750150761795,
+      "test_accuracy": 0.9954545454545455,
+      "test_macro_f1": 0.9954517027687758,
+      "test_weighted_f1": 0.9954517027687759
+    },
+    {
+      "model": "XGBClassifier",
+      "cv_accuracy_mean": 0.9920454545454545,
+      "cv_accuracy_std": 0.0027835110713445316,
+      "test_accuracy": 0.9863636363636363,
+      "test_macro_f1": 0.9862103514221613,
+      "test_weighted_f1": 0.9862103514221616
+    }
+  ],
+  "best_model_feature_importances": {
+    "rainfall": 0.21964086696980523,
+    "humidity": 0.21705796499206514,
+    "K": 0.18081334854665876,
+    "P": 0.1513421883084258,
+    "N": 0.10335637977565043,
+    "temperature": 0.07548469157356018,
+    "ph": 0.05230455983383439
+  }
+}

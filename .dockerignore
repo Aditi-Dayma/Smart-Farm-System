@@ -1,0 +1,10 @@
+.git/
+__pycache__/
+*.pyc
+.venv/
+venv/
+RF_predcited_RZSM_1981_2024_netcdef/
+PlantVillage/plantvillage dataset/
+Irrigation_scheduling/irrigation_dataset.csv
+Crop_recommendation/Crop_recommendation.csv
+*.log

@@ -1,0 +1,58 @@
+{
+  "data_sources": {
+    "soil_moisture_netcdf": "RF_predcited_RZSM_1981_2024.nc",
+    "weather_and_et0_api": "https://archive-api.open-meteo.com/v1/archive"
+  },
+  "date_range": "2019-01-01 to 2024-12-31",
+  "locations": [
+    "Ludhiana_Punjab",
+    "Anand_Gujarat",
+    "Pune_Maharashtra",
+    "Bhopal_MP",
+    "Thanjavur_TN",
+    "Lucknow_UP",
+    "Bengaluru_KA",
+    "Nadia_WB"
+  ],
+  "train_rows": 14608,
+  "test_rows": 2928,
+  "selected_model": "RandomForestRegressor",
+  "comparison": [
+    {
+      "model": "RandomForestRegressor",
+      "cv_rmse_mean": 2.3375054578919525,
+      "cv_rmse_std": 0.7198627129756209,
+      "test_rmse_mm": 2.2880347270398924,
+      "test_mae_mm": 0.3030290945233062,
+      "test_r2": 0.9964160251711076
+    },
+    {
+      "model": "XGBRegressor",
+      "cv_rmse_mean": 2.9433739808322175,
+      "cv_rmse_std": 0.4057527476876785,
+      "test_rmse_mm": 3.03921358517031,
+      "test_mae_mm": 0.6246662353178875,
+      "test_r2": 0.9936764323212406
+    }
+  ],
+  "best_model_feature_importances": {
+    "rzsm": 0.8111512817173729,
+    "crop_encoded": 0.05858909175409541,
+    "lat": 0.05540178350690665,
+    "lon": 0.03895878612379693,
+    "et0_fao": 0.013791677781604918,
+    "temp_max": 0.005973115908974561,
+    "rzsm_3d_mean": 0.005190645240818923,
+    "humidity_mean": 0.0034967588036448095,
+    "precipitation": 0.002533179472581831,
+    "day_of_year": 0.0015114611645971174,
+    "temp_min": 0.0010608335066864644,
+    "rzsm_lag1": 0.0005708335303023775,
+    "temp_mean": 0.0004440617003612151,
+    "month": 0.0004109255182303316,
+    "precip_3d_sum": 0.00034624180424341097,
+    "wind_speed_max": 0.0002556600385209138,
+    "solar_radiation": 0.00019440984364281835,
+    "rzsm_delta_1d": 0.00011925258361831824
+  }
+}

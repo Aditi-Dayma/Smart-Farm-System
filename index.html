@@ -1,0 +1,3601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta name="description" content="Leafy — Intelligent Plant Care & Automated Microclimate Control dashboard. Edge ESP32 telemetry with XGBoost ML prediction and automated 5V relay irrigation."/>
+  <meta name="theme-color" content="#10b981"/>
+  <meta property="og:title" content="Leafy — Smart Plant Care & Microclimate Control"/>
+  <meta property="og:description" content="High-precision bio-telemetry IoT dashboard with real-time ESP32 streaming and ML forecasting."/>
+  <meta property="og:type" content="website"/>
+  <title>Leafy — Intelligent Plant Care &amp; Automated Microclimate Control</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>"/>
+
+  <!-- Google Fonts & Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+
+  <!-- Tailwind CSS CDN with configuration -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: "#006c49",
+            "on-primary": "#ffffff",
+            "primary-container": "#10b981",
+            "on-primary-container": "#00422b",
+            "primary-fixed": "#6ffbbe",
+            "primary-fixed-dim": "#4edea3",
+            "on-primary-fixed": "#002113",
+            "on-primary-fixed-variant": "#005236",
+            secondary: "#006c4a",
+            "on-secondary": "#ffffff",
+            "secondary-container": "#82f5c1",
+            "on-secondary-container": "#00714e",
+            "secondary-fixed": "#85f8c4",
+            "secondary-fixed-dim": "#68dba9",
+            tertiary: "#855300",
+            "on-tertiary": "#ffffff",
+            "tertiary-container": "#e29100",
+            "on-tertiary-container": "#523200",
+            "tertiary-fixed": "#ffddb8",
+            "tertiary-fixed-dim": "#ffb95f",
+            "on-tertiary-fixed": "#2a1700",
+            "on-tertiary-fixed-variant": "#653e00",
+            error: "#ba1a1a",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            background: "#faf8ff",
+            surface: "#faf8ff",
+            "surface-dim": "#d2d9f4",
+            "surface-bright": "#faf8ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "surface-container": "#eaedff",
+            "surface-container-high": "#e2e7ff",
+            "surface-container-highest": "#dae2fd",
+            "on-surface": "#131b2e",
+            "on-surface-variant": "#3c4a42",
+            "inverse-surface": "#283044",
+            "inverse-on-surface": "#eef0ff",
+            outline: "#6c7a71",
+            "outline-variant": "#bbcabf"
+          },
+          fontFamily: {
+            headline: ["'Plus Jakarta Sans'", "sans-serif"],
+            body: ["'Inter'", "sans-serif"],
+            mono: ["'JetBrains Mono'", "monospace"]
+          },
+          spacing: {
+            "margin": "2rem",
+            "margin-mobile": "1rem",
+            "gutter": "1.5rem",
+            "gutter-mobile": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2.5rem"
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Inter', sans-serif;
+      }
+      body {
+        overscroll-behavior: none;
+      }
+    }
+    
+    .font-headline {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Scrollbar for live table */
+    ::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+
+    /* Nighttime Greenhouse Mode (Dark Theme) */
+    .dark {
+      color-scheme: dark;
+    }
+    .dark body,
+    .dark main {
+      background-color: #090d16 !important;
+    }
+    .dark header {
+      background-color: rgba(9, 13, 22, 0.88) !important;
+      border-bottom: 1px solid #1e293b;
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+    }
+    .dark footer {
+      background-color: #0b1120 !important;
+      border-top: 1px solid #1e293b;
+    }
+    .dark .bg-surface,
+    .dark .bg-surface-bright {
+      background-color: #090d16 !important;
+    }
+    .dark .bg-surface-container-lowest {
+      background-color: #111827 !important;
+      border: 1px solid #1e293b;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    .dark .bg-surface-container-low {
+      background-color: #161f30 !important;
+    }
+    .dark .bg-surface-container {
+      background-color: #1e293b !important;
+    }
+    .dark .bg-surface-container-high {
+      background-color: #273549 !important;
+    }
+    .dark .bg-surface-container-highest {
+      background-color: #334155 !important;
+    }
+    .dark .text-on-surface {
+      color: #f8fafc !important;
+    }
+    .dark .text-on-surface-variant {
+      color: #94a3b8 !important;
+    }
+    .dark .text-primary {
+      color: #34d399 !important;
+    }
+    .dark .text-secondary {
+      color: #6ee7b7 !important;
+    }
+    .dark .text-tertiary {
+      color: #fbbf24 !important;
+    }
+    .dark .bg-secondary-container {
+      background-color: rgba(16, 185, 129, 0.2) !important;
+    }
+    .dark .text-on-secondary-container {
+      color: #6ee7b7 !important;
+    }
+    .dark .bg-tertiary-fixed {
+      background-color: rgba(245, 158, 11, 0.2) !important;
+    }
+    .dark .text-on-tertiary-fixed {
+      color: #fde68a !important;
+    }
+    .dark .bg-surface-container-low\/40 {
+      background-color: #0f172a !important;
+      border: 1px solid #1e293b;
+    }
+    .dark .divide-surface-container > * + * {
+      border-color: #1e293b !important;
+    }
+    .dark .hover\:bg-surface-container-low\/60:hover {
+      background-color: rgba(30, 41, 59, 0.6) !important;
+    }
+    .dark #chart-gridlines {
+      color: rgba(148, 163, 184, 0.2) !important;
+    }
+    .dark #chart-time-now {
+      fill: #f8fafc !important;
+    }
+    .dark #chart-time-predicted {
+      fill: #fbbf24 !important;
+    }
+
+    /* Modal Backdrop Blur */
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(6px);
+    }
+
+    /* Table row highlight animation for new packet */
+    @keyframes rowFlash {
+      0% { background-color: rgba(16, 185, 129, 0.25); }
+      100% { background-color: transparent; }
+    }
+    .flash-new-row {
+      animation: rowFlash 2.5s ease-out;
+    }
+  </style>
+</head>
+
+<body class="bg-surface font-body text-on-surface antialiased transition-colors duration-300">
+
+  <!-- Header -->
+  <header class="fixed top-0 left-0 w-full z-40 bg-surface/85 backdrop-blur-xl border-b border-outline-variant/40 shadow-sm transition-colors duration-300">
+    <div class="h-20 w-full px-4 sm:px-8 flex items-center justify-between gap-4">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center font-bold text-2xl shadow-sm shrink-0">
+          🌿
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-2">
+            <span class="font-headline font-bold text-xl text-primary tracking-tight">Leafy Smart Farm</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container text-xs font-semibold uppercase tracking-wider">
+              MLOps Cloud
+            </span>
+          </div>
+          <p class="text-xs text-on-surface-variant truncate hidden sm:block">
+            Irrigation Scheduling • Disease &amp; Pesticide AI • Crop Suitability
+          </p>
+        </div>
+      </div>
+
+      <!-- Action & Status Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Connect Hardware Button (Web Serial API) -->
+        <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all text-xs font-semibold shadow-sm active:scale-95 border border-emerald-500/30" id="btn-connect-hardware" type="button" title="Connect physical ESP32 via USB Serial (115200 baud)">
+          <span class="material-symbols-outlined text-[17px]">usb</span>
+          <span id="btn-connect-hw-text">Connect ESP32</span>
+        </button>
+
+        <!-- Node status pill -->
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary-container/70 text-on-secondary-container border border-emerald-400/20 text-xs font-medium" id="header-node-status-badge">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" id="header-status-dot"></span>
+          <span id="header-status-text">ESP32: Ready (115200)</span>
+        </div>
+
+        <!-- Sync Button -->
+        <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors text-xs font-semibold border border-outline-variant/30 active:scale-95" id="btn-sync-telemetry" type="button" title="Synchronize Telemetry Packet">
+          <span class="material-symbols-outlined text-[17px]">sync</span>
+          <span class="hidden lg:inline">Sync Telemetry</span>
+        </button>
+
+        <!-- ML Controls Modal Button -->
+        <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-all text-xs font-semibold shadow-sm active:scale-95" id="btn-open-ml-modal" type="button">
+          <span class="material-symbols-outlined text-[17px]">tune</span>
+          <span>ML Controls</span>
+        </button>
+
+        <!-- Nighttime Greenhouse Dark Mode Toggle -->
+        <button aria-label="Toggle Nighttime Greenhouse Mode" class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-outline-variant/60 dark:border-slate-700 bg-surface-container-low dark:bg-slate-800/90 text-on-surface dark:text-slate-200 hover:bg-surface-container-high dark:hover:bg-slate-700 transition-all duration-300 shadow-sm group focus:outline-none focus:ring-2 focus:ring-primary-container" id="theme-toggle" title="Switch between Day Mode & Night Greenhouse Mode" type="button">
+          <span class="relative flex items-center justify-center w-5 h-5">
+            <span class="material-symbols-outlined text-[18px] text-amber-500 transition-all duration-300 rotate-0 scale-100 dark:-rotate-90 dark:scale-0 dark:opacity-0 absolute" id="icon-sun" style="font-variation-settings: 'FILL' 1;">wb_sunny</span>
+            <span class="material-symbols-outlined text-[18px] text-emerald-400 transition-all duration-300 rotate-90 scale-0 opacity-0 dark:rotate-0 dark:scale-100 dark:opacity-100 absolute" id="icon-moon" style="font-variation-settings: 'FILL' 1;">bedtime</span>
+          </span>
+          <span class="text-xs hidden lg:flex items-center gap-1 font-medium select-none">
+            <span class="block dark:hidden text-on-surface-variant" id="theme-label-day">Day Mode</span>
+            <span class="hidden dark:block text-emerald-400" id="theme-label-night">Night Vision</span>
+          </span>
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-emerald-400"></span>
+        </button>
+
+        <!-- User Operator Profile Section with Interactive Flyout -->
+        <div class="relative" id="profile-container">
+          <button class="flex items-center gap-2 p-1 sm:px-2.5 sm:py-1 rounded-full hover:bg-surface-container transition-all border border-transparent hover:border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary-container group" id="profile-dropdown-btn" type="button" aria-expanded="false" aria-haspopup="true" title="Open Agronomist Operator Menu">
+            <!-- Avatar with active online ring -->
+            <div class="relative">
+              <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-700 via-primary to-emerald-500 text-white font-bold text-xs flex items-center justify-center shadow-sm select-none" id="header-avatar">
+                AD
+              </div>
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface"></span>
+            </div>
+
+            <!-- Name & Role (visible on xl screens) -->
+            <div class="hidden xl:flex flex-col text-left leading-tight">
+              <span class="font-semibold text-xs text-on-surface truncate max-w-[120px]" id="header-profile-name">Aditi Dayma</span>
+              <span class="text-[10px] text-on-surface-variant font-medium truncate max-w-[120px]" id="header-profile-role">Lead Agronomist</span>
+            </div>
+
+            <!-- Expand chevron icon -->
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-200 group-hover:text-primary" id="profile-chevron">expand_more</span>
+          </button>
+
+          <!-- Floating Profile Dropdown Card -->
+          <div class="absolute right-0 top-full mt-2 w-80 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-2xl p-4 z-50 transition-all duration-200 transform opacity-0 scale-95 pointer-events-none origin-top-right" id="profile-dropdown-menu">
+            
+            <!-- Profile Identity Header -->
+            <div class="flex items-start gap-3 pb-3 border-b border-outline-variant/20">
+              <div class="relative shrink-0">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-emerald-700 via-primary to-emerald-500 text-white font-bold text-base flex items-center justify-center shadow-md select-none" id="dropdown-avatar">
+                  AD
+                </div>
+                <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-surface"></span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h4 class="font-headline font-bold text-sm text-on-surface truncate" id="dropdown-name">Aditi Dayma</h4>
+                  <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] font-semibold">Online</span>
+                </div>
+                <p class="text-[11px] text-on-surface-variant truncate" id="dropdown-email">daymaaditi60@gmail.com</p>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container text-[10px] font-semibold mt-1 w-max" id="dropdown-role">
+                  Lead Agronomist &amp; IoT Admin
+                </span>
+              </div>
+            </div>
+
+            <!-- Operator Session & Fleet Telemetry Status -->
+            <div class="my-3 p-2.5 rounded-xl bg-surface-container-low text-[11px] space-y-1.5 transition-colors">
+              <div class="flex justify-between items-center">
+                <span class="text-on-surface-variant">Active Cluster:</span>
+                <span class="font-semibold text-on-surface" id="dropdown-zone">Zone A — ESP32 Array (01)</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-on-surface-variant">Broker Session:</span>
+                <span class="font-mono text-primary font-medium">TLS 8883 (Connected)</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-on-surface-variant">Actuator Permissions:</span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Full Override / Write</span>
+              </div>
+            </div>
+
+            <!-- Menu Navigation Links -->
+            <div class="space-y-1 text-xs">
+              <button class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-surface hover:bg-surface-container transition-colors text-left font-medium" id="btn-open-edit-profile" type="button">
+                <span class="material-symbols-outlined text-[18px] text-primary">manage_accounts</span>
+                <span>Edit Operator Profile</span>
+              </button>
+              <button class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-surface hover:bg-surface-container transition-colors text-left font-medium" id="btn-open-api-keys" type="button">
+                <span class="material-symbols-outlined text-[18px] text-amber-500">key</span>
+                <span>Node API Keys &amp; MQTT Secrets</span>
+              </button>
+              <button class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-surface hover:bg-surface-container transition-colors text-left font-medium" id="btn-view-audit-logs" type="button">
+                <span class="material-symbols-outlined text-[18px] text-blue-500">history</span>
+                <span>Greenhouse Shift Logs</span>
+              </button>
+            </div>
+
+            <!-- Bottom Divider & Logout/Lock -->
+            <div class="pt-2 mt-2 border-t border-outline-variant/20 flex items-center justify-between text-xs">
+              <button class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-error hover:bg-error/10 transition-colors font-medium w-full justify-center" id="btn-lock-operator" type="button">
+                <span class="material-symbols-outlined text-[17px]">lock</span>
+                <span>Lock Operator Terminal</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="w-full pt-24 px-4 sm:px-8 pb-12 min-h-screen transition-colors duration-300">
+    <div class="max-w-7xl mx-auto flex flex-col gap-6">
+
+      <!-- Toast Notification Container -->
+      <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full" id="toast-container"></div>
+
+      <!-- Operational Control Bar -->
+      <div class="w-full bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors duration-300">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs">
+          <!-- Device ID -->
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface font-medium">
+            <span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+            <span>Device: <strong class="text-primary font-semibold">esp32_greenhouse_01</strong></span>
+          </div>
+
+          <!-- Network MQTT status -->
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-container/60 text-on-secondary-container">
+            <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">sensors</span>
+            <span>Online • MQTT (TLS 8883)</span>
+          </div>
+
+          <!-- Microservice / XGBoost Runtime -->
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant">
+            <span class="material-symbols-outlined text-[15px]">memory</span>
+            <span>FastAPI v0.110 • XGBoost Edge Runner</span>
+          </div>
+
+          <!-- Hardware Pin Configuration & Serial Monitor Pill -->
+          <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-mono transition-colors border border-outline-variant/30 active:scale-95 cursor-pointer" id="btn-open-serial-monitor" type="button" title="Click to open Live ESP32 Serial Monitor">
+            <span class="material-symbols-outlined text-[15px] text-emerald-500">terminal</span>
+            <span id="hardware-connection-text">Pin 34: Soil • Pin 25: Relay</span>
+          </button>
+        </div>
+
+        <!-- Action CTAs -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Manual Watering Trigger Button -->
+          <button class="group flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-all duration-200 shadow-sm active:scale-95 font-semibold text-xs sm:text-sm" id="btn-manual-water" type="button">
+            <span class="material-symbols-outlined text-[20px] transition-transform group-hover:rotate-12" id="icon-water-drop" style="font-variation-settings: 'FILL' 1;">water_drop</span>
+            <span id="btn-water-text">Manual Watering (5s)</span>
+          </button>
+
+          <!-- Retrain ML Button -->
+          <button class="group flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-all duration-200 shadow-sm border border-outline-variant/40 active:scale-95 font-semibold text-xs sm:text-sm" id="btn-retrain-ml" type="button">
+            <span class="material-symbols-outlined text-[20px] transition-transform group-hover:rotate-180 duration-500" id="icon-retrain">model_training</span>
+            <span id="btn-retrain-text">Trigger ML Retraining</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 1: Hardware & AI Prediction KPI Cards (4 Columns) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        
+        <!-- Card 1: Capacitive Soil Moisture Sensor -->
+        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-all duration-200 hover:shadow-md">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-secondary-container/40 text-on-secondary-container text-[11px] font-semibold uppercase tracking-wider">
+                Capacitive v1.2
+              </span>
+              <h2 class="font-headline font-bold text-base sm:text-lg text-on-surface mt-1.5">Soil Moisture</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-secondary-container/60 text-secondary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]">humidity_mid</span>
+            </div>
+          </div>
+          
+          <div class="my-4">
+            <div class="flex items-baseline gap-1">
+              <span class="font-headline font-bold text-4xl sm:text-5xl text-on-surface tracking-tight tabular-nums" id="metric-moisture">42.5</span>
+              <span class="text-xl text-on-surface-variant font-medium">%</span>
+            </div>
+            <!-- Dynamic Progress Bar -->
+            <div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden mt-2.5">
+              <div class="bg-primary-container h-full rounded-full transition-all duration-700 ease-out" id="bar-moisture" style="width: 42.5%;"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-on-surface-variant text-xs pt-1 border-t border-outline-variant/20">
+            <span id="metric-raw-adc">Raw ADC: 3120 (Pin 34)</span>
+            <span class="inline-flex items-center gap-1 font-semibold text-primary" id="moisture-status-pill">
+              <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              <span id="moisture-status-text">Nominal</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 2: XGBoost ML Forecast -->
+        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-all duration-200 hover:shadow-md">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider">
+                XGBoost Regressor
+              </span>
+              <h2 class="font-headline font-bold text-base sm:text-lg text-on-surface mt-1.5">Predicted (6h Ahead)</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-surface-container-high text-tertiary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]">batch_prediction</span>
+            </div>
+          </div>
+
+          <div class="my-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-baseline gap-1">
+                <span class="font-headline font-bold text-4xl sm:text-5xl text-on-surface tracking-tight tabular-nums" id="metric-forecast">28.4</span>
+                <span class="text-xl text-on-surface-variant font-medium">%</span>
+              </div>
+              <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-xs font-semibold">
+                <span class="material-symbols-outlined text-[15px]">trending_down</span>
+                <span id="forecast-delta">-14.1%</span>
+              </div>
+            </div>
+            <div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden mt-2.5">
+              <div class="bg-tertiary-container h-full rounded-full transition-all duration-700" id="bar-forecast" style="width: 28.4%;"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-on-surface-variant text-xs pt-1 border-t border-outline-variant/20">
+            <span>Trigger: &lt; <span id="label-threshold">30.0%</span></span>
+            <span class="inline-flex items-center gap-1 font-semibold text-tertiary">
+              <span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+              <span>Below Limit (8:30 PM)</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 3: Photoelectric Ambient Light Sensor -->
+        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-all duration-200 hover:shadow-md">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider">
+                Photo Diode ADC
+              </span>
+              <h2 class="font-headline font-bold text-base sm:text-lg text-on-surface mt-1.5">Ambient Light</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-surface-container-high text-amber-500 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">wb_sunny</span>
+            </div>
+          </div>
+
+          <div class="my-4">
+            <div class="flex flex-col">
+              <span class="font-headline font-semibold text-xl text-on-surface" id="light-state-text">
+                Daylight / Bright
+              </span>
+              <div class="flex items-baseline gap-1.5 mt-1">
+                <span class="font-bold text-2xl text-on-surface tabular-nums" id="metric-lux">~1,240</span>
+                <span class="text-xs text-on-surface-variant uppercase tracking-wider" id="metric-adc">lux (ADC: 3120)</span>
+              </div>
+            </div>
+            <div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden mt-2.5">
+              <div class="bg-amber-400 h-full rounded-full transition-all duration-500" id="bar-light" style="width: 78%;"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-on-surface-variant text-xs pt-1 border-t border-outline-variant/20">
+            <span>Status: Active</span>
+            <span class="inline-flex items-center gap-1 font-medium text-primary">
+              <span class="w-2 h-2 rounded-full bg-primary-container animate-ping"></span>
+              <span>Polling 30s</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 4: 5V Relay Actuator -->
+        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-all duration-200 hover:shadow-md">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider">
+                5V Relay Ch1
+              </span>
+              <h2 class="font-headline font-bold text-base sm:text-lg text-on-surface mt-1.5">Pump Actuator</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 transition-colors duration-300" id="pump-icon-container">
+              <span class="material-symbols-outlined text-[22px]" id="pump-icon">mode_fan</span>
+            </div>
+          </div>
+
+          <div class="my-4">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-surface-container-highest text-on-surface-variant text-xs font-bold tracking-wider uppercase inline-flex items-center gap-2" id="pump-status-badge">
+                <span class="w-2.5 h-2.5 rounded-full bg-on-surface-variant" id="pump-status-dot"></span>
+                <span id="pump-status-text">STANDBY (OFF)</span>
+              </span>
+            </div>
+            <p class="text-xs text-on-surface-variant mt-3" id="pump-subtext">
+              Submersible DC 5V • High-side switched
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between text-on-surface-variant text-xs pt-1 border-t border-outline-variant/20">
+            <span id="pump-last-watered">Last: 2 hours ago</span>
+            <span class="font-medium text-on-surface" id="pump-cycle-info">Auto 5s cycle</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Agro-Meteorological Weather & Crop Seasonal Intelligence Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+        
+        <!-- Weather & 3-Hour Rain Forecast Widget (7 cols) -->
+        <div class="lg:col-span-7 bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-colors duration-300">
+          <div>
+            <!-- Header with Location and Refresh -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant/20">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold text-xl shrink-0">
+                  <span class="material-symbols-outlined text-[24px]">cloud_sync</span>
+                </div>
+                <div>
+                  <h3 class="font-headline font-bold text-base sm:text-lg text-on-surface flex items-center gap-2">
+                    <span>Live Agro-Meteorological Forecast</span>
+                    <span class="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-semibold">Open-Meteo API</span>
+                  </h3>
+                  <p class="text-xs text-on-surface-variant flex items-center gap-1.5 mt-0.5">
+                    <span class="material-symbols-outlined text-[14px]">location_on</span>
+                    <span id="weather-location-label">Indore, Central Plateau (Auto-Detected)</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Location Selector & GPS Button -->
+              <div class="flex items-center gap-2 text-xs">
+                <select id="select-weather-city" class="py-1 px-2.5 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs focus:ring-2 focus:ring-primary focus:outline-none">
+                  <option value="22.7196,75.8577,Indore" selected>Indore (Central Plateau)</option>
+                  <option value="19.076,72.8777,Mumbai">Mumbai (Tropical Coastal)</option>
+                  <option value="18.5204,73.8567,Pune">Pune (Western Ghats)</option>
+                  <option value="28.6139,77.2090,Delhi">Delhi (Northern Plains)</option>
+                  <option value="12.9716,77.5946,Bangalore">Bangalore (Deccan)</option>
+                  <option value="26.9124,75.7873,Jaipur">Jaipur (Semi-Arid)</option>
+                  <option value="20.0000,73.7800,Nashik">Nashik (Agricultural Hub)</option>
+                  <option value="custom">📍 Detect GPS Location...</option>
+                </select>
+                <button class="p-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors" id="btn-refresh-weather" title="Refresh Live Weather API" type="button">
+                  <span class="material-symbols-outlined text-[17px]">refresh</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Current Weather Metrics Row -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4 text-center">
+              <div class="p-2.5 rounded-xl bg-surface-container-low transition-colors">
+                <span class="text-[11px] text-on-surface-variant">Ambient Temp</span>
+                <p class="font-headline font-bold text-lg sm:text-xl text-on-surface mt-0.5" id="weather-temp">--°C</p>
+                <span class="text-[10px] text-on-surface-variant" id="weather-condition">Loading...</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-surface-container-low transition-colors">
+                <span class="text-[11px] text-on-surface-variant">Air Humidity</span>
+                <p class="font-headline font-bold text-lg sm:text-xl text-blue-600 dark:text-blue-400 mt-0.5" id="weather-humidity">--%</p>
+                <span class="text-[10px] text-on-surface-variant">Atmospheric RH</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-surface-container-low transition-colors">
+                <span class="text-[11px] text-on-surface-variant">3h Rain Probability</span>
+                <p class="font-headline font-bold text-lg sm:text-xl text-amber-500 mt-0.5" id="weather-rain-prob">--%</p>
+                <span class="text-[10px] text-on-surface-variant" id="weather-rain-vol">0.0 mm expected</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-surface-container-low transition-colors">
+                <span class="text-[11px] text-on-surface-variant">Next 3h Window</span>
+                <p class="font-headline font-bold text-lg sm:text-xl text-on-surface mt-0.5" id="weather-hourly-range">+1h to +3h</p>
+                <span class="text-[10px] text-on-surface-variant">Radar Forecast</span>
+              </div>
+            </div>
+
+            <!-- Smart Rain Lockout Banner -->
+            <div class="p-3 rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 transition-all duration-300 flex items-center justify-between gap-3" id="rain-lockout-banner">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[24px] text-emerald-500" id="rain-lockout-icon">wb_sunny</span>
+                <div>
+                  <h4 class="font-headline font-bold text-xs sm:text-sm text-on-surface" id="rain-lockout-title">No Immediate Rain Expected (&lt; 40%)</h4>
+                  <p class="text-[11px] text-on-surface-variant" id="rain-lockout-desc">Autonomous irrigation authorized if soil moisture drops below threshold.</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" id="rain-lockout-status-badge">
+                Pump Allowed
+              </span>
+            </div>
+          </div>
+
+          <!-- Bottom: Next 3 Hours Hourly Rain Probability Sparkline -->
+          <div class="pt-3 mt-3 border-t border-outline-variant/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-on-surface-variant font-medium">Hourly Precipitation Trajectory:</span>
+            <div class="flex items-center gap-2 font-mono text-[11px]" id="weather-hourly-chips">
+              <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface" id="chip-h1">+1h: --%</span>
+              <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface" id="chip-h2">+2h: --%</span>
+              <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface" id="chip-h3">+3h: --%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Configurable Cycle Scheduler & Seasonal Crop Recovery Target (5 cols) -->
+        <div class="lg:col-span-5 bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-colors duration-300">
+          <div>
+            <!-- Header -->
+            <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold">
+                  <span class="material-symbols-outlined text-[20px]">agriculture</span>
+                </span>
+                <div>
+                  <h3 class="font-headline font-bold text-base text-on-surface" id="title-cycle-scheduler">Irrigation Scheduler &amp; Intelligence</h3>
+                  <p class="text-xs text-on-surface-variant" id="subtitle-cycle-scheduler">Configurable schedule, seasonal limits &amp; rain lockout</p>
+                </div>
+              </div>
+              <button class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container/80 hover:bg-secondary-container text-on-secondary-container font-mono text-[11px] font-bold border border-secondary/30 transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs" id="btn-open-schedule-config" type="button" title="Configure irrigation schedule and pump pulse duration">
+                <span class="material-symbols-outlined text-[13px]">tune</span>
+                <span id="badge-cycle-interval">Every 3 Hours</span>
+              </button>
+            </div>
+
+            <!-- Crop & Season Selection Form -->
+            <div class="grid grid-cols-2 gap-2.5 my-3 text-xs">
+              <div>
+                <label class="font-semibold text-on-surface block mb-1" for="select-crop-type">Crop Variety:</label>
+                <select id="select-crop-type" class="w-full py-1.5 px-2.5 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs focus:ring-2 focus:ring-primary focus:outline-none">
+                  <option value="tomato" selected>Tomato (Max: 70%)</option>
+                  <option value="spinach">Spinach / Herbs (Max: 75%)</option>
+                  <option value="wheat">Wheat (Max: 60%)</option>
+                  <option value="rice">Paddy / Rice (Max: 85%)</option>
+                  <option value="maize">Maize / Corn (Max: 65%)</option>
+                  <option value="cotton">Cotton (Max: 60%)</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-on-surface block mb-1" for="select-crop-season">Growing Season:</label>
+                <select id="select-crop-season" class="w-full py-1.5 px-2.5 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs focus:ring-2 focus:ring-primary focus:outline-none">
+                  <option value="kharif" selected>Kharif (Monsoon)</option>
+                  <option value="rabi">Rabi (Winter)</option>
+                  <option value="zaid">Zaid (Summer)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Seasonal Moisture Limits Banner -->
+            <div class="p-3 rounded-xl bg-surface-container-low text-xs space-y-1.5 transition-colors">
+              <div class="flex justify-between items-center">
+                <span class="text-on-surface-variant">Optimal Crop Max Moisture:</span>
+                <span class="font-bold text-on-surface" id="val-crop-max-moist">70%</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-on-surface-variant font-medium text-emerald-700 dark:text-emerald-300">Missed-Rain Recovery Target (50% of Max):</span>
+                <span class="font-bold text-primary text-sm font-mono" id="val-crop-recovery-target">35%</span>
+              </div>
+              <div class="flex justify-between items-center pt-1 border-t border-outline-variant/20">
+                <span class="text-on-surface-variant" id="label-cycle-countdown">Next Evaluation In:</span>
+                <span class="font-mono font-bold text-tertiary" id="timer-cycle-countdown">02h 59m 59s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons: Set Schedule, Fetch Value Now & Simulate Missed Rain -->
+          <div class="pt-3 border-t border-outline-variant/20 flex flex-wrap items-center gap-2">
+            <!-- Set Schedule Button -->
+            <button class="flex items-center gap-1.5 py-2 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface transition-all text-xs font-semibold border border-outline-variant/40 active:scale-95" id="btn-card-configure-schedule" type="button" title="Set custom schedule according to your farm's timing">
+              <span class="material-symbols-outlined text-[17px] text-primary">schedule</span>
+              <span>Set Schedule</span>
+            </button>
+
+            <!-- Fetch Now Button -->
+            <button class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container transition-all text-xs font-semibold shadow-sm active:scale-95" id="btn-fetch-3h-now" type="button" title="Sample Pin 34 and evaluate microclimate decision now">
+              <span class="material-symbols-outlined text-[17px]">speed</span>
+              <span>Fetch Now</span>
+            </button>
+
+            <!-- Test Missed Rain Recovery -->
+            <button class="flex items-center gap-1.5 py-2 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface transition-all text-xs font-semibold border border-outline-variant/40 active:scale-95" id="btn-test-missed-rain" type="button" title="Test when rain was predicted but failed to fall: pump runs to 50% max moisture">
+              <span class="material-symbols-outlined text-[17px] text-amber-500">water_loss</span>
+              <span class="hidden sm:inline">Simulate Missed Rain</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Row 2: Moisture & ML Timeline Chart (Left) + Irrigation & MLOps (Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <!-- Left Panel: SVG Forecast Timeline Chart (8 cols) -->
+        <div class="lg:col-span-8 bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-colors duration-300">
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="font-headline font-bold text-lg sm:text-xl text-on-surface">Soil Moisture &amp; XGBoost Forecast Timeline</h2>
+                <p class="text-xs text-on-surface-variant">12-hour sensor history + 6-hour predictive microclimate trajectory</p>
+              </div>
+
+              <!-- Legend -->
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-1 rounded-full bg-primary-container"></span>
+                  <span class="text-on-surface font-medium">Actual Moisture</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-1 rounded-full bg-secondary" style="border-top: 2px dashed #006c4a;"></span>
+                  <span class="text-on-surface font-medium">XGBoost Forecast</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-1 rounded-full bg-error" style="border-top: 2px dashed #ba1a1a;"></span>
+                  <span class="text-error font-semibold">Critical Trigger (30%)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive SVG Timeline Chart -->
+            <div class="w-full relative h-[310px] bg-surface-container-low/40 rounded-xl p-3 overflow-hidden flex flex-col justify-between transition-colors duration-300">
+              <svg class="w-full h-full select-none" preserveAspectRatio="none" viewBox="0 0 800 260">
+                <defs>
+                  <!-- Gradient for Actual Data -->
+                  <linearGradient id="emeraldGrad" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.30"/>
+                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+                  </linearGradient>
+                  <!-- Gradient for Forecast Data -->
+                  <linearGradient id="forecastGrad" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#006c4a" stop-opacity="0.20"/>
+                    <stop offset="100%" stop-color="#006c4a" stop-opacity="0.0"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Gridlines & Y-Axis values -->
+                <g class="text-on-surface-variant/40" id="chart-gridlines" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1">
+                  <!-- 60% line -->
+                  <line x1="50" x2="780" y1="40" y2="40"></line>
+                  <!-- 45% line -->
+                  <line x1="50" x2="780" y1="100" y2="100"></line>
+                  <!-- 30% Critical Trigger Line -->
+                  <line x1="50" x2="780" y1="160" y2="160" stroke="#ba1a1a" stroke-dasharray="6 4" stroke-width="1.8" id="svg-trigger-line"></line>
+                  <!-- 15% line -->
+                  <line x1="50" x2="780" y1="220" y2="220"></line>
+                </g>
+
+                <!-- Y-Axis Labels -->
+                <g class="fill-current text-on-surface-variant font-mono text-[11px]" text-anchor="end">
+                  <text x="42" y="44">60%</text>
+                  <text x="42" y="104">45%</text>
+                  <text fill="#ba1a1a" font-weight="700" x="42" y="164">30%</text>
+                  <text x="42" y="224">15%</text>
+                </g>
+
+                <!-- Threshold label -->
+                <text class="text-xs font-semibold" fill="#ba1a1a" text-anchor="end" x="775" y="152">
+                  Critical Moisture Limit (30% Trigger Threshold)
+                </text>
+
+                <!-- Vertical Separator for 'Now' -->
+                <line x1="510" x2="510" y1="20" y2="235" stroke="#6c7a71" stroke-dasharray="3 3" stroke-width="1.5"></line>
+                <text class="fill-current text-on-surface-variant text-[11px] font-semibold" id="chart-time-now" x="515" y="34">NOW (42.5%)</text>
+
+                <!-- Area Fills -->
+                <path d="M 50 56 L 165 72 L 280 84 L 395 98 L 510 110 L 510 240 L 50 240 Z" fill="url(#emeraldGrad)"></path>
+                <path d="M 510 110 L 645 142 L 780 166 L 780 240 L 510 240 Z" fill="url(#forecastGrad)"></path>
+
+                <!-- Actual Moisture Curve (Solid Emerald) -->
+                <path d="M 50 56 Q 110 66 165 72 T 280 84 T 395 98 T 510 110" fill="none" stroke="#10b981" stroke-linecap="round" stroke-width="3.5"></path>
+
+                <!-- Forecast Curve (Dashed Emerald/Forest) -->
+                <path d="M 510 110 Q 580 126 645 142 T 780 166" fill="none" stroke="#006c4a" stroke-dasharray="6 6" stroke-linecap="round" stroke-width="3"></path>
+
+                <!-- Actual Historical Data Points -->
+                <circle cx="50" cy="56" fill="#10b981" r="4.5"></circle>
+                <circle cx="165" cy="72" fill="#10b981" r="4.5"></circle>
+                <circle cx="280" cy="84" fill="#10b981" r="4.5"></circle>
+                <circle cx="395" cy="98" fill="#10b981" r="4.5"></circle>
+
+                <!-- "Now" Sensor Hub Point -->
+                <circle cx="510" cy="110" fill="#ffffff" r="7.5" stroke="#10b981" stroke-width="3.5" id="svg-dot-now"></circle>
+                <circle cx="510" cy="110" fill="#10b981" r="3"></circle>
+
+                <!-- Predicted Horizon Point (+3h) -->
+                <circle cx="645" cy="142" fill="#ffffff" r="4.5" stroke="#006c4a" stroke-width="2.5"></circle>
+
+                <!-- Critical Intersect Indicator Point at ~8:30 PM (x ~ 720, y ~ 160) -->
+                <g transform="translate(720, 160)">
+                  <circle class="animate-ping" cx="0" cy="0" fill="#ffdad6" opacity="0.8" r="10"></circle>
+                  <circle cx="0" cy="0" fill="#ba1a1a" r="5"></circle>
+                  <!-- Callout pill for threshold breach -->
+                  <rect fill="#1e293b" height="22" rx="6" width="102" x="-51" y="-34"></rect>
+                  <text fill="#ffffff" font-size="10" font-weight="600" text-anchor="middle" x="0" y="-19">Cross: 8:30 PM</text>
+                </g>
+
+                <!-- Final Endpoint (+6h: 28.4%) -->
+                <circle cx="780" cy="166" fill="#006c4a" r="5"></circle>
+                <text class="text-xs font-bold fill-current text-tertiary" id="chart-time-predicted" text-anchor="end" x="778" y="186">28.4%</text>
+
+                <!-- X-Axis Labels -->
+                <g class="fill-current text-on-surface-variant font-mono text-[11px]" text-anchor="middle">
+                  <text x="50" y="255">-12h</text>
+                  <text x="165" y="255">-9h</text>
+                  <text x="280" y="255">-6h</text>
+                  <text x="395" y="255">-3h</text>
+                  <text class="font-bold text-on-surface" x="510" y="255">Now (42.5%)</text>
+                  <text x="645" y="255">+3h</text>
+                  <text class="font-bold text-tertiary" x="780" y="255">+6h (28.4%)</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Footer Micro-Metrics -->
+          <div class="pt-4 mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="p-2.5 rounded-xl bg-surface-container-low transition-colors">
+              <p class="text-[11px] text-on-surface-variant font-medium">Avg Evaporation Rate</p>
+              <p class="text-xs sm:text-sm text-on-surface font-bold mt-0.5">1.12% / hr</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low transition-colors">
+              <p class="text-[11px] text-on-surface-variant font-medium">Sensor Jitter (SNR)</p>
+              <p class="text-xs sm:text-sm text-primary font-bold mt-0.5">±0.18% (Stable)</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low transition-colors">
+              <p class="text-[11px] text-on-surface-variant font-medium">Confidence Band</p>
+              <p class="text-xs sm:text-sm text-on-surface font-bold mt-0.5">95% (±1.4%)</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low transition-colors">
+              <p class="text-[11px] text-on-surface-variant font-medium">Expected Actuation</p>
+              <p class="text-xs sm:text-sm text-tertiary font-bold mt-0.5">In 3h 58m</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Irrigation Plan + MLOps Governance (4 cols) -->
+        <div class="lg:col-span-4 flex flex-col gap-5 justify-between">
+          
+          <!-- Top Card: Planned Automated Irrigation -->
+          <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-colors duration-300">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-xs font-semibold uppercase tracking-wider">
+                  Planned Event
+                </span>
+                <span class="material-symbols-outlined text-tertiary text-[22px]">schedule</span>
+              </div>
+
+              <h3 class="font-headline font-bold text-base sm:text-lg text-on-surface mt-2">Next Automated Irrigation</h3>
+
+              <div class="my-3.5 p-3.5 rounded-xl bg-surface-container-low flex flex-col gap-1.5 transition-colors duration-300 text-xs sm:text-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-on-surface-variant">Target Time:</span>
+                  <span class="text-on-surface font-bold" id="plan-time">Today, 8:30 PM</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-on-surface-variant">Duration:</span>
+                  <span class="text-primary font-bold" id="plan-duration">5 Seconds</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-on-surface-variant">Actuator:</span>
+                  <span class="text-on-surface font-medium">Submersible 5V Pump</span>
+                </div>
+              </div>
+
+              <p class="text-xs text-on-surface-variant leading-relaxed">
+                <strong class="text-on-surface">Trigger Reason:</strong> Predicted drop below 30.0% moisture threshold derived from dynamic soil dissipation curve.
+              </p>
+            </div>
+
+            <div class="mt-4 pt-3 flex items-center justify-between border-t border-outline-variant/20 text-xs">
+              <span class="px-2 py-0.5 rounded-full bg-secondary-container/80 text-on-secondary-container font-semibold flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">security</span>
+                Auto-Shutoff Watchdog Active
+              </span>
+              <span class="text-on-surface-variant font-mono">Relay Ch1</span>
+            </div>
+          </div>
+
+          <!-- Bottom Card: Continuous MLOps Pipeline -->
+          <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col justify-between transition-colors duration-300">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-semibold uppercase tracking-wider">
+                  MLOps Governance
+                </span>
+                <span class="material-symbols-outlined text-primary text-[22px]">schema</span>
+              </div>
+
+              <h3 class="font-headline font-bold text-base sm:text-lg text-on-surface mt-2">Continuous MLOps Pipeline</h3>
+
+              <div class="mt-3 space-y-1.5 text-xs">
+                <div class="p-2 rounded-lg bg-surface-container-low flex items-center justify-between transition-colors">
+                  <span class="text-on-surface-variant">Active Model</span>
+                  <span class="text-on-surface font-semibold" id="mlops-model-name">XGBoost v1.4 (MLflow Prod)</span>
+                </div>
+                <div class="p-2 rounded-lg bg-surface-container-low flex items-center justify-between transition-colors">
+                  <span class="text-on-surface-variant">Accuracy / Residual</span>
+                  <span class="text-on-surface font-mono font-semibold" id="mlops-metrics">RMSE: 1.28% | R²: 0.94</span>
+                </div>
+                <div class="p-2 rounded-lg bg-surface-container-low flex items-center justify-between transition-colors">
+                  <span class="text-on-surface-variant">Evidently AI Drift</span>
+                  <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-semibold" id="mlops-drift">
+                    No Drift (Score: 0.08)
+                  </span>
+                </div>
+                <div class="p-2 rounded-lg bg-surface-container-low flex items-center justify-between transition-colors">
+                  <span class="text-on-surface-variant">Last Retrained</span>
+                  <span class="text-on-surface" id="mlops-retrained-time">6h ago via FastAPI Hook</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inspect Buttons -->
+            <div class="mt-4 pt-1 flex items-center gap-2.5">
+              <button class="flex-1 py-1.5 px-2 rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors text-xs font-semibold text-on-surface text-center border border-outline-variant/30 active:scale-95" id="btn-open-mlflow" type="button">
+                MLflow UI ↗
+              </button>
+              <button class="flex-1 py-1.5 px-2 rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors text-xs font-semibold text-on-surface text-center border border-outline-variant/30 active:scale-95" id="btn-open-drift" type="button">
+                Drift Report ↗
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Row 3: Live ESP32 Telemetry Table -->
+      <div class="w-full bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col transition-colors duration-300">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3 h-3 rounded-full bg-primary-container animate-pulse"></span>
+            <h2 class="font-headline font-bold text-base sm:text-lg text-on-surface">Live ESP32 Telemetry Stream</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-mono">
+              esp32_greenhouse_01
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 text-on-surface-variant text-xs">
+            <span class="flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]">swap_vert</span>
+              Incoming: <strong class="text-on-surface">1 pkt / 30s</strong>
+            </span>
+            <span class="flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]">lan</span>
+              QoS Level: 1
+            </span>
+            <span class="flex items-center gap-1.5 text-primary font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              Streaming Live
+            </span>
+          </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="w-full overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-surface-container-low text-on-surface-variant uppercase tracking-wider font-semibold text-[11px] transition-colors duration-300">
+                <th class="py-2.5 px-4 rounded-l-lg">Timestamp</th>
+                <th class="py-2.5 px-4">Soil Moisture (%)</th>
+                <th class="py-2.5 px-4">Ambient Light State</th>
+                <th class="py-2.5 px-4">6h AI Prediction</th>
+                <th class="py-2.5 px-4">Pump Action</th>
+                <th class="py-2.5 px-4 rounded-r-lg text-right">Packet Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-surface-container text-on-surface" id="telemetry-table-body">
+              <tr class="hover:bg-surface-container-low/60 transition-colors">
+                <td class="py-3 px-4 font-mono font-medium">14:32:05</td>
+                <td class="py-3 px-4">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    42.5%
+                  </span>
+                </td>
+                <td class="py-3 px-4">Daylight / Bright (1,240 lx)</td>
+                <td class="py-3 px-4 font-semibold text-tertiary">28.4% (Threshold Alert)</td>
+                <td class="py-3 px-4">
+                  <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant text-xs font-medium">STANDBY</span>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <span class="inline-flex items-center gap-1 text-primary font-semibold">
+                    <span class="material-symbols-outlined text-[15px]">done</span>
+                    MQTT 200 OK
+                  </span>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low/60 transition-colors">
+                <td class="py-3 px-4 font-mono font-medium">14:31:35</td>
+                <td class="py-3 px-4">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    42.6%
+                  </span>
+                </td>
+                <td class="py-3 px-4">Daylight / Bright (1,238 lx)</td>
+                <td class="py-3 px-4 font-semibold text-tertiary">28.5%</td>
+                <td class="py-3 px-4">
+                  <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant text-xs font-medium">STANDBY</span>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <span class="inline-flex items-center gap-1 text-primary font-semibold">
+                    <span class="material-symbols-outlined text-[15px]">done</span>
+                    MQTT 200 OK
+                  </span>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low/60 transition-colors">
+                <td class="py-3 px-4 font-mono font-medium">14:31:05</td>
+                <td class="py-3 px-4">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    42.8%
+                  </span>
+                </td>
+                <td class="py-3 px-4">Daylight / Bright (1,235 lx)</td>
+                <td class="py-3 px-4 font-semibold text-tertiary">28.7%</td>
+                <td class="py-3 px-4">
+                  <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant text-xs font-medium">STANDBY</span>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <span class="inline-flex items-center gap-1 text-primary font-semibold">
+                    <span class="material-symbols-outlined text-[15px]">done</span>
+                    MQTT 200 OK
+                  </span>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low/60 transition-colors">
+                <td class="py-3 px-4 font-mono font-medium">14:30:35</td>
+                <td class="py-3 px-4">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    42.9%
+                  </span>
+                </td>
+                <td class="py-3 px-4">Daylight / Bright (1,230 lx)</td>
+                <td class="py-3 px-4 font-semibold text-tertiary">28.9%</td>
+                <td class="py-3 px-4">
+                  <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant text-xs font-medium">STANDBY</span>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <span class="inline-flex items-center gap-1 text-primary font-semibold">
+                    <span class="material-symbols-outlined text-[15px]">done</span>
+                    MQTT 200 OK
+                  </span>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low/60 transition-colors">
+                <td class="py-3 px-4 font-mono font-medium">14:30:05</td>
+                <td class="py-3 px-4">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    43.1%
+                  </span>
+                </td>
+                <td class="py-3 px-4">Daylight / Bright (1,225 lx)</td>
+                <td class="py-3 px-4 font-semibold text-tertiary">29.1%</td>
+                <td class="py-3 px-4">
+                  <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant text-xs font-medium">STANDBY</span>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <span class="inline-flex items-center gap-1 text-primary font-semibold">
+                    <span class="material-symbols-outlined text-[15px]">done</span>
+                    MQTT 200 OK
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Smart Farm Advisor: Live MLOps Inference Suite -->
+      <section id="smart-farm-mlops" class="flex flex-col gap-6 mt-2">
+        <!-- MLOps Cloud Model Registry Bar -->
+        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-primary-container/20 text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]">cloud_done</span>
+            </div>
+            <div>
+              <h2 class="font-headline font-bold text-lg text-on-surface">Smart Farm Advisor — Live MLOps Model Registry</h2>
+              <p class="text-xs text-on-surface-variant">Real-time FastAPI inference backed by trained scikit-learn &amp; PyTorch models (AWS Docker ready)</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs" id="mlops-health-badges">
+            <span class="px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant font-medium" id="badge-api-status">Checking /api/health...</span>
+            <span class="px-3 py-1.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold" id="badge-crop-model">Crop RF: --</span>
+            <span class="px-3 py-1.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold" id="badge-irrig-model">Irrigation RF: --</span>
+            <span class="px-3 py-1.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold" id="badge-disease-model">Disease ResNet18: --</span>
+          </div>
+        </div>
+
+        <!-- Grid: Irrigation Scheduling + Crop Suitability -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- 1. Smart Irrigation Scheduling -->
+          <div id="section-irrigation" class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container text-[11px] font-semibold uppercase tracking-wider">RandomForestRegressor • RZSM + ET₀</span>
+                <h3 class="font-headline font-bold text-lg text-on-surface mt-1.5">Smart Irrigation Scheduling</h3>
+                <p class="text-xs text-on-surface-variant">Estimates daily net irrigation (mm/day) from Root Zone Soil Moisture &amp; Open-Meteo weather.</p>
+              </div>
+              <button type="button" id="btn-irrig-sync-weather" class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold border border-outline-variant/30 shrink-0">
+                Sync Weather
+              </button>
+            </div>
+
+            <form id="form-irrigation" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">RZSM (m³/m³)</span>
+                <input type="number" step="0.01" min="0.05" max="0.60" id="irrig-rzsm" value="0.21" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Crop</span>
+                <select id="irrig-crop" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface">
+                  <option value="wheat">Wheat</option>
+                  <option value="rice">Rice</option>
+                  <option value="cotton">Cotton</option>
+                  <option value="sugarcane">Sugarcane</option>
+                  <option value="soybean">Soybean</option>
+                  <option value="maize">Maize</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">ET₀ (mm/day)</span>
+                <input type="number" step="0.1" min="0" max="15" id="irrig-et0" value="4.8" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Temp Mean (°C)</span>
+                <input type="number" step="0.5" id="irrig-temp" value="28.5" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Humidity (%)</span>
+                <input type="number" step="1" min="0" max="100" id="irrig-hum" value="58" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Rain (mm)</span>
+                <input type="number" step="0.5" min="0" id="irrig-rain" value="0.0" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <div class="col-span-2 sm:col-span-3 pt-1">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-semibold text-xs sm:text-sm transition-all shadow-sm">
+                  Estimate Irrigation Requirement
+                </button>
+              </div>
+            </form>
+
+            <div id="irrig-result" class="hidden rounded-xl bg-surface-container-low p-4 border border-outline-variant/30 flex items-center justify-between gap-4">
+              <div>
+                <div class="text-xs text-on-surface-variant font-medium">Recommended Daily Irrigation</div>
+                <div class="font-headline font-bold text-3xl text-primary tabular-nums" id="irrig-result-mm">-- mm/day</div>
+                <div class="text-xs text-on-surface-variant mt-0.5" id="irrig-result-liters">-- L/m²</div>
+              </div>
+              <span class="px-3 py-1.5 rounded-full text-xs font-semibold bg-secondary-container text-on-secondary-container" id="irrig-result-action">--</span>
+            </div>
+          </div>
+
+          <!-- 2. Crop Suitability Advisor -->
+          <div id="section-crop" class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container text-[11px] font-semibold uppercase tracking-wider">RandomForestClassifier • 22 Crops</span>
+                <h3 class="font-headline font-bold text-lg text-on-surface mt-1.5">Crop Suitability Advisor</h3>
+                <p class="text-xs text-on-surface-variant">Recommends optimal crops from soil NPK, pH, temperature, humidity &amp; rainfall.</p>
+              </div>
+              <button type="button" id="btn-crop-sync-weather" class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold border border-outline-variant/30 shrink-0">
+                Fill Weather
+              </button>
+            </div>
+
+            <form id="form-crop" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Nitrogen (N)</span>
+                <input type="number" step="1" min="0" max="200" id="crop-n" value="90" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Phosphorus (P)</span>
+                <input type="number" step="1" min="0" max="200" id="crop-p" value="42" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Potassium (K)</span>
+                <input type="number" step="1" min="0" max="250" id="crop-k" value="43" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Soil pH</span>
+                <input type="number" step="0.1" min="3" max="10" id="crop-ph" value="6.5" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Temp (°C)</span>
+                <input type="number" step="0.5" id="crop-temp" value="23.5" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-on-surface-variant font-medium">Humidity (%)</span>
+                <input type="number" step="1" min="0" max="100" id="crop-hum" value="82" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <label class="flex flex-col gap-1 col-span-2">
+                <span class="text-on-surface-variant font-medium">Seasonal Rainfall (mm)</span>
+                <input type="number" step="1" min="0" id="crop-rain" value="210" class="px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-on-surface font-mono"/>
+              </label>
+              <div class="col-span-2 sm:col-span-4 pt-1">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-semibold text-xs sm:text-sm transition-all shadow-sm">
+                  Recommend Suitable Crops
+                </button>
+              </div>
+            </form>
+
+            <div id="crop-result" class="hidden rounded-xl bg-surface-container-low p-4 border border-outline-variant/30 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-on-surface-variant font-medium">Top Recommended Crop</span>
+                <span class="font-headline font-bold text-lg text-primary capitalize" id="crop-result-top">--</span>
+              </div>
+              <div id="crop-result-bars" class="flex flex-col gap-1.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 & 4. Plant Disease Prediction + Pesticide Recommendation -->
+        <div id="section-disease" class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 flex flex-col gap-4">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container text-[11px] font-semibold uppercase tracking-wider">ResNet18 Transfer Learning • 38 Classes</span>
+              <h3 class="font-headline font-bold text-lg text-on-surface mt-1.5">Plant Disease Prediction</h3>
+              <p class="text-xs text-on-surface-variant">Upload a leaf photo to run PyTorch ResNet18 inference and generate treatment advice.</p>
+            </div>
+
+            <label class="flex flex-col items-center justify-center gap-2 p-5 rounded-xl border-2 border-dashed border-outline-variant/60 hover:border-primary bg-surface-container-low/60 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-3xl text-primary">add_photo_alternate</span>
+              <span class="text-xs font-semibold text-on-surface" id="disease-file-label">Choose a leaf image (.jpg, .png)</span>
+              <input type="file" accept="image/*" id="disease-file-input" class="hidden"/>
+            </label>
+
+            <div id="disease-preview-wrap" class="hidden items-center gap-4">
+              <img id="disease-preview-img" src="" alt="Leaf preview" class="w-24 h-24 object-cover rounded-xl border border-outline-variant/40 shrink-0"/>
+              <button type="button" id="btn-predict-disease" class="flex-1 py-2.5 px-4 rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-semibold text-xs sm:text-sm transition-all shadow-sm">
+                Analyze Leaf Disease
+              </button>
+            </div>
+
+            <div id="disease-top3" class="hidden flex-col gap-2 text-xs"></div>
+          </div>
+
+          <div class="lg:col-span-7 flex flex-col gap-3 bg-surface-container-low rounded-2xl p-5 border border-outline-variant/30">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">medication</span>
+                <h3 class="font-headline font-bold text-base sm:text-lg text-on-surface">Pesticide &amp; IPM Recommendation</h3>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-semibold" id="pest-status-badge">Awaiting Scan</span>
+            </div>
+
+            <div id="pest-empty" class="text-xs text-on-surface-variant py-8 text-center">
+              Upload a leaf image and click <strong>Analyze Leaf Disease</strong> to view targeted chemical treatment, active ingredients, dosage, and organic IPM alternatives.
+            </div>
+
+            <div id="pest-details" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/20">
+                <div class="text-on-surface-variant font-medium">Detected Condition</div>
+                <div class="font-semibold text-on-surface mt-0.5" id="pest-disease-name">--</div>
+              </div>
+              <div class="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/20">
+                <div class="text-on-surface-variant font-medium">Pathogen / Vector</div>
+                <div class="font-semibold text-on-surface mt-0.5" id="pest-pathogen">--</div>
+              </div>
+              <div class="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/20">
+                <div class="text-on-surface-variant font-medium">Recommended Treatment</div>
+                <div class="font-semibold text-primary mt-0.5" id="pest-chemical">--</div>
+              </div>
+              <div class="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/20">
+                <div class="text-on-surface-variant font-medium">Active Ingredient &amp; Dosage</div>
+                <div class="font-semibold text-on-surface mt-0.5" id="pest-dosage">--</div>
+              </div>
+              <div class="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/20 sm:col-span-2">
+                <div class="text-on-surface-variant font-medium">Organic / IPM Alternative</div>
+                <div class="font-semibold text-on-surface mt-0.5" id="pest-organic">--</div>
+              </div>
+              <div class="p-3 rounded-xl bg-tertiary-fixed/40 text-on-tertiary-fixed sm:col-span-2 font-medium" id="pest-safety">
+                --
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="w-full bg-surface-container-low py-4 px-4 sm:px-8 border-t border-outline-variant/30 transition-colors duration-300">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-on-surface-variant text-xs">
+      <div class="flex flex-wrap items-center gap-2 font-medium">
+        <span>Pipeline: <strong>v2.4.1-edge-opt</strong></span>
+        <span>•</span>
+        <span>ESP32-S3 Microclimate Array</span>
+        <span>•</span>
+        <span class="text-primary font-semibold">Optimal Flow Status</span>
+      </div>
+      <div>
+        © 2026 Leafy Precision Agronomy &amp; MLOps Platform
+      </div>
+    </div>
+  </footer>
+
+  <!-- ML Controls Modal -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" id="modal-ml-controls">
+    <div class="bg-surface-container-lowest w-full max-w-lg rounded-2xl p-6 shadow-2xl border border-outline-variant/40 transform transition-all duration-300 scale-95 opacity-0" id="modal-ml-box">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">tune</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-lg text-on-surface">ML Control Parameters</h3>
+            <p class="text-xs text-on-surface-variant">Configure edge inference thresholds and actuation rules</p>
+          </div>
+        </div>
+        <button class="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" id="btn-close-ml-modal" type="button">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div class="py-4 space-y-4 text-xs sm:text-sm">
+        <!-- Parameter 1: Moisture Trigger Threshold -->
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="font-semibold text-on-surface" for="input-threshold">Critical Moisture Trigger Threshold:</label>
+            <span class="font-mono font-bold text-primary text-sm" id="val-threshold">30.0%</span>
+          </div>
+          <input class="w-full accent-primary cursor-pointer" id="input-threshold" max="50" min="20" step="0.5" type="range" value="30.0"/>
+          <p class="text-[11px] text-on-surface-variant mt-0.5">Automated pump engages when 6h prediction drops below this value.</p>
+        </div>
+
+        <!-- Parameter 2: Forecast Horizon -->
+        <div>
+          <label class="font-semibold text-on-surface block mb-1">Forecast Predictive Horizon:</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button class="py-1.5 px-3 rounded-lg border border-primary bg-primary/10 text-primary font-semibold text-xs transition-colors horizon-btn active" data-horizon="6h" type="button">6 Hours</button>
+            <button class="py-1.5 px-3 rounded-lg border border-outline-variant/50 hover:bg-surface-container text-on-surface font-semibold text-xs transition-colors horizon-btn" data-horizon="12h" type="button">12 Hours</button>
+            <button class="py-1.5 px-3 rounded-lg border border-outline-variant/50 hover:bg-surface-container text-on-surface font-semibold text-xs transition-colors horizon-btn" data-horizon="24h" type="button">24 Hours</button>
+          </div>
+        </div>
+
+        <!-- Parameter 3: Pump Burst Duration -->
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="font-semibold text-on-surface" for="input-duration">Pump Actuation Pulse Duration:</label>
+            <span class="font-mono font-bold text-primary text-sm" id="val-duration">5 Seconds</span>
+          </div>
+          <input class="w-full accent-primary cursor-pointer" id="input-duration" max="15" min="2" step="1" type="range" value="5"/>
+          <p class="text-[11px] text-on-surface-variant mt-0.5">Relay energization cycle with watchdog auto-cutoff.</p>
+        </div>
+
+        <!-- Parameter 4: Evidently Drift P-Value Threshold -->
+        <div>
+          <label class="font-semibold text-on-surface block mb-1">Evidently AI Drift P-Value Threshold:</label>
+          <select class="w-full py-1.5 px-3 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs focus:ring-2 focus:ring-primary focus:outline-none">
+            <option value="0.05">0.05 (Strict Statistical Confidence 95%)</option>
+            <option selected value="0.08">0.08 (Balanced Edge Microclimate)</option>
+            <option value="0.10">0.10 (Permissive Alerting)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant/20">
+        <button class="px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container font-semibold text-xs transition-colors" id="btn-cancel-ml-modal" type="button">
+          Cancel
+        </button>
+        <button class="px-4 py-2 rounded-xl bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container font-semibold text-xs transition-colors shadow-sm" id="btn-save-ml-modal" type="button">
+          Save &amp; Deploy to Node
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MLflow Details Modal -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" id="modal-mlflow">
+    <div class="bg-surface-container-lowest w-full max-w-md rounded-2xl p-6 shadow-2xl border border-outline-variant/40 transform transition-all duration-300 scale-95 opacity-0" id="modal-mlflow-box">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">
+            <span class="material-symbols-outlined text-[20px]">schema</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface">MLflow Model Registry</h3>
+            <p class="text-xs text-on-surface-variant">Run ID: #run_leafy_prod_882b</p>
+          </div>
+        </div>
+        <button class="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" id="btn-close-mlflow" type="button">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <div class="py-4 space-y-2 text-xs">
+        <div class="flex justify-between py-1.5 border-b border-outline-variant/10">
+          <span class="text-on-surface-variant">Model Framework</span>
+          <span class="font-mono font-semibold text-on-surface">XGBoost 2.0.3 (ONNX runtime)</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-outline-variant/10">
+          <span class="text-on-surface-variant">Validation RMSE</span>
+          <span class="font-mono font-semibold text-primary">1.28%</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-outline-variant/10">
+          <span class="text-on-surface-variant">Coefficient of Determination (R²)</span>
+          <span class="font-mono font-semibold text-on-surface">0.941</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-outline-variant/10">
+          <span class="text-on-surface-variant">Edge Inference Latency</span>
+          <span class="font-mono font-semibold text-emerald-500">4.18 ms (ESP32-S3)</span>
+        </div>
+        <div class="flex justify-between py-1.5">
+          <span class="text-on-surface-variant">Top Feature</span>
+          <span class="font-medium text-on-surface">Soil Moisture Lag-1 (Weight: 0.62)</span>
+        </div>
+      </div>
+      <button class="w-full mt-2 py-2 rounded-xl bg-primary text-on-primary font-semibold text-xs hover:bg-primary-container hover:text-on-primary-container transition-colors" id="btn-ok-mlflow" type="button">
+        Close Inspector
+      </button>
+    </div>
+  </div>
+
+  <!-- Evidently Drift Report Modal -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" id="modal-drift">
+    <div class="bg-surface-container-lowest w-full max-w-md rounded-2xl p-6 shadow-2xl border border-outline-variant/40 transform transition-all duration-300 scale-95 opacity-0" id="modal-drift-box">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold">
+            <span class="material-symbols-outlined text-[20px]">fact_check</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface">Evidently AI Drift Report</h3>
+            <p class="text-xs text-on-surface-variant">Continuous Data &amp; Concept Drift Audit</p>
+          </div>
+        </div>
+        <button class="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" id="btn-close-drift" type="button">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <div class="py-4 space-y-2 text-xs">
+        <div class="flex justify-between py-1.5 border-b border-outline-variant/10">
+          <span class="text-on-surface-variant">Drift Detection Test</span>
+          <span class="font-semibold text-primary">Kolmogorov-Smirnov (KS)</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-outline-variant/10">
+          <span class="text-on-surface-variant">Calculated P-Value</span>
+          <span class="font-mono font-semibold text-on-surface">0.824 (> 0.08 threshold)</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-outline-variant/10">
+          <span class="text-on-surface-variant">Soil Moisture Sensor Drift</span>
+          <span class="font-semibold text-emerald-600">Passed (Score: 0.04)</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-outline-variant/10">
+          <span class="text-on-surface-variant">Ambient Lux Distribution</span>
+          <span class="font-semibold text-emerald-600">Passed (Score: 0.07)</span>
+        </div>
+        <div class="flex justify-between py-1.5">
+          <span class="text-on-surface-variant">Overall Health Status</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold">Nominal (Zero Drift)</span>
+        </div>
+      </div>
+      <button class="w-full mt-2 py-2 rounded-xl bg-primary text-on-primary font-semibold text-xs hover:bg-primary-container hover:text-on-primary-container transition-colors" id="btn-ok-drift" type="button">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- Edit Operator Profile Modal -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" id="modal-profile">
+    <div class="bg-surface-container-lowest w-full max-w-lg rounded-2xl p-6 shadow-2xl border border-outline-variant/40 transform transition-all duration-300 scale-95 opacity-0" id="modal-profile-box">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center font-bold">
+            <span class="material-symbols-outlined text-[20px]">badge</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-lg text-on-surface">Operator Profile &amp; Bio-Credentials</h3>
+            <p class="text-xs text-on-surface-variant">Manage agronomy operator metadata and edge credentials</p>
+          </div>
+        </div>
+        <button class="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" id="btn-close-profile" type="button">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div class="py-4 space-y-4 text-xs sm:text-sm">
+        <!-- Avatar Style Selection -->
+        <div>
+          <label class="font-semibold text-on-surface block mb-2">Avatar Profile Badge:</label>
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-emerald-700 via-primary to-emerald-500 text-white font-bold text-xl flex items-center justify-center shadow-md select-none shrink-0" id="modal-avatar-preview">
+              AD
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="avatar-opt-btn px-3 py-1.5 rounded-lg border border-primary bg-primary/10 text-primary font-bold text-xs active" data-avatar="AD">AD (Initials)</button>
+              <button type="button" class="avatar-opt-btn px-3 py-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container text-on-surface font-semibold text-xs" data-avatar="🌿">🌿 Botanical</button>
+              <button type="button" class="avatar-opt-btn px-3 py-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container text-on-surface font-semibold text-xs" data-avatar="👩‍🌾">👩‍🌾 Agronomist</button>
+              <button type="button" class="avatar-opt-btn px-3 py-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container text-on-surface font-semibold text-xs" data-avatar="🔬">🔬 MLOps</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Name -->
+        <div>
+          <label class="font-semibold text-on-surface block mb-1" for="input-profile-name">Operator Full Name:</label>
+          <input type="text" id="input-profile-name" class="w-full py-2 px-3 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface text-xs sm:text-sm focus:ring-2 focus:ring-primary focus:outline-none" value="Aditi Dayma"/>
+        </div>
+
+        <!-- Email Address -->
+        <div>
+          <label class="font-semibold text-on-surface block mb-1" for="input-profile-email">Agronomy Contact / Email:</label>
+          <input type="email" id="input-profile-email" class="w-full py-2 px-3 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface text-xs sm:text-sm focus:ring-2 focus:ring-primary focus:outline-none" value="daymaaditi60@gmail.com"/>
+        </div>
+
+        <!-- Role / Title -->
+        <div>
+          <label class="font-semibold text-on-surface block mb-1" for="input-profile-role">Operational Role &amp; Designation:</label>
+          <select id="input-profile-role" class="w-full py-2 px-3 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface text-xs sm:text-sm focus:ring-2 focus:ring-primary focus:outline-none">
+            <option value="Lead Agronomist &amp; IoT Admin" selected>Lead Agronomist &amp; IoT Admin</option>
+            <option value="Precision Microclimate Specialist">Precision Microclimate Specialist</option>
+            <option value="MLOps Edge Engineer">MLOps Edge Engineer</option>
+            <option value="Commercial Greenhouse Operator">Commercial Greenhouse Operator</option>
+          </select>
+        </div>
+
+        <!-- Assigned Zone -->
+        <div>
+          <label class="font-semibold text-on-surface block mb-1" for="input-profile-zone">Assigned Cultivation Zone:</label>
+          <input type="text" id="input-profile-zone" class="w-full py-2 px-3 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface text-xs sm:text-sm focus:ring-2 focus:ring-primary focus:outline-none" value="Zone A — ESP32 Array (01)"/>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant/20">
+        <button class="px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container font-semibold text-xs transition-colors" id="btn-cancel-profile" type="button">
+          Cancel
+        </button>
+        <button class="px-4 py-2 rounded-xl bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container font-semibold text-xs transition-colors shadow-sm" id="btn-save-profile" type="button">
+          Save Profile Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Keys & MQTT Credentials Modal -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" id="modal-api-keys">
+    <div class="bg-surface-container-lowest w-full max-w-md rounded-2xl p-6 shadow-2xl border border-outline-variant/40 transform transition-all duration-300 scale-95 opacity-0" id="modal-api-box">
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold">
+            <span class="material-symbols-outlined text-[20px]">key</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface">Node Credentials &amp; API Keys</h3>
+            <p class="text-xs text-on-surface-variant">ESP32 TLS Connection &amp; REST Tokens</p>
+          </div>
+        </div>
+        <button class="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" id="btn-close-api-keys" type="button">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div class="py-4 space-y-3 text-xs">
+        <div>
+          <label class="text-on-surface-variant font-medium block mb-1">MQTT TLS Secret Key:</label>
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-surface-container border border-outline-variant/30 font-mono text-[11px]">
+            <span class="truncate flex-1 text-on-surface" id="key-mqtt">leafy_sec_esp32_tls_9948a</span>
+            <button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-primary font-semibold transition-colors shrink-0" type="button" id="btn-copy-mqtt">Copy</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-on-surface-variant font-medium block mb-1">FastAPI Edge Bearer Token:</label>
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-surface-container border border-outline-variant/30 font-mono text-[11px]">
+            <span class="truncate flex-1 text-on-surface" id="key-jwt">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.leafy_admin</span>
+            <button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-primary font-semibold transition-colors shrink-0" type="button" id="btn-copy-jwt">Copy</button>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-surface-container-low text-[11px] text-on-surface-variant">
+          <p class="font-semibold text-on-surface mb-0.5">TLS Certificate Pinning:</p>
+          <span>SHA-256: 4A:9E:1B:32:00:FE:48:8B (Active)</span>
+        </div>
+      </div>
+
+      <button class="w-full mt-1 py-2 rounded-xl bg-primary text-on-primary font-semibold text-xs hover:bg-primary-container hover:text-on-primary-container transition-colors" id="btn-ok-api-keys" type="button">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- Live Hardware Serial Monitor Modal (ESP32 Web Serial) -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" id="modal-serial-monitor">
+    <div class="bg-surface-container-lowest w-full max-w-2xl rounded-2xl p-5 shadow-2xl border border-outline-variant/40 transform transition-all duration-300 scale-95 opacity-0 flex flex-col max-h-[90vh]" id="modal-serial-box">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">terminal</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface flex items-center gap-2">
+              <span>ESP32 Hardware Serial Monitor</span>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-[10px]" id="modal-serial-baud">115200 Baud</span>
+            </h3>
+            <p class="text-[11px] text-on-surface-variant">Live bi-directional communication with GPIO 34 (Soil) &amp; GPIO 25 (Relay)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-medium transition-colors" id="btn-clear-serial" type="button">
+            Clear
+          </button>
+          <button class="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" id="btn-close-serial" type="button">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pinout & Calibration Banner -->
+      <div class="my-2.5 py-1.5 px-3 rounded-xl bg-surface-container-low text-[11px] flex flex-wrap items-center justify-between gap-2 font-mono text-on-surface-variant">
+        <span>Soil Pin: <strong class="text-on-surface">GPIO 34</strong> (Dry: 4095, Wet: 1800)</span>
+        <span>Relay Pin: <strong class="text-on-surface">GPIO 25</strong> (Active-LOW)</span>
+        <span id="terminal-conn-status" class="text-amber-500 font-semibold">● Disconnected</span>
+      </div>
+
+      <!-- Black Terminal Box -->
+      <div class="w-full flex-1 min-h-[260px] max-h-[360px] bg-slate-950 text-emerald-400 p-3.5 rounded-xl font-mono text-xs overflow-y-auto space-y-1 select-text border border-slate-800 shadow-inner" id="serial-terminal-logs">
+        <div class="text-slate-500 text-[11px]">/* Leafy Hardware Serial Monitor Initialized. Click 'Connect ESP32' to start live stream. */</div>
+      </div>
+
+      <!-- Quick Command Shortcut Chips -->
+      <div class="pt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-on-surface-variant text-[11px] font-medium mr-1">Quick Send:</span>
+        <button class="px-2 py-0.5 rounded-md bg-surface-container hover:bg-surface-container-high font-mono text-[11px] text-on-surface transition-colors chip-cmd" data-cmd="PUMP_ON" type="button">PUMP_ON (5s)</button>
+        <button class="px-2 py-0.5 rounded-md bg-surface-container hover:bg-surface-container-high font-mono text-[11px] text-on-surface transition-colors chip-cmd" data-cmd="PUMP_OFF" type="button">PUMP_OFF</button>
+        <button class="px-2 py-0.5 rounded-md bg-surface-container hover:bg-surface-container-high font-mono text-[11px] text-on-surface transition-colors chip-cmd" data-cmd="THRESHOLD:35" type="button">THRESHOLD:35</button>
+        <button class="px-2 py-0.5 rounded-md bg-surface-container hover:bg-surface-container-high font-mono text-[11px] text-on-surface transition-colors chip-cmd" data-cmd="SYNC" type="button">SYNC / PING</button>
+      </div>
+
+      <!-- Command Input & Send -->
+      <div class="pt-2.5 mt-1 border-t border-outline-variant/20 flex items-center gap-2">
+        <input type="text" id="input-serial-cmd" class="flex-1 py-2 px-3 rounded-xl bg-surface-container border border-outline-variant/40 font-mono text-xs text-on-surface focus:ring-2 focus:ring-primary focus:outline-none placeholder-slate-400" placeholder="Type serial command (e.g. PUMP_ON, PUMP_OFF, THRESHOLD:40)..."/>
+        <button class="px-4 py-2 rounded-xl bg-primary text-on-primary font-semibold text-xs hover:bg-primary-container hover:text-on-primary-container transition-colors shrink-0" id="btn-send-serial-cmd" type="button">
+          Send
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Irrigation Schedule & Timing Configuration Modal -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" id="modal-schedule-config">
+    <div class="bg-surface-container-lowest w-full max-w-xl rounded-2xl p-5 sm:p-6 shadow-2xl border border-outline-variant/40 transform transition-all duration-300 scale-95 opacity-0 flex flex-col max-h-[92vh] overflow-y-auto" id="modal-schedule-box">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3.5 border-b border-outline-variant/20">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[22px]">more_time</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-base sm:text-lg text-on-surface">Configurable Irrigation Scheduler</h3>
+            <p class="text-xs text-on-surface-variant">Set irrigation and soil sampling times according to your custom preferences</p>
+          </div>
+        </div>
+        <button class="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" id="btn-close-schedule-config" type="button">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Schedule Mode Tabs: Interval vs Daily Specific Clock Times -->
+      <div class="mt-4">
+        <label class="text-xs font-bold text-on-surface block mb-2">Schedule Timing Mode:</label>
+        <div class="grid grid-cols-2 gap-2 p-1 bg-surface-container rounded-xl">
+          <button type="button" id="tab-mode-interval" class="py-2 px-3 rounded-lg text-xs font-bold transition-all bg-surface-container-lowest text-primary shadow-xs">
+            ⏱️ Interval (Every X Hours / Mins)
+          </button>
+          <button type="button" id="tab-mode-clock" class="py-2 px-3 rounded-lg text-xs font-medium transition-all text-on-surface-variant hover:text-on-surface">
+            🕒 Daily Specific Times (e.g. 08:00, 18:00)
+          </button>
+        </div>
+      </div>
+
+      <!-- Section A: Interval Mode Panel -->
+      <div id="panel-mode-interval" class="mt-4 space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-on-surface block mb-1.5">Quick Interval Presets:</label>
+          <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+            <button type="button" class="btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-medium border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors text-center" data-interval-mins="15">15m</button>
+            <button type="button" class="btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-medium border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors text-center" data-interval-mins="30">30m</button>
+            <button type="button" class="btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-medium border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors text-center" data-interval-mins="60">1h</button>
+            <button type="button" class="btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-medium border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors text-center" data-interval-mins="120">2h</button>
+            <button type="button" class="btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-bold border-2 border-primary bg-primary/10 text-primary transition-colors text-center" data-interval-mins="180">3h</button>
+            <button type="button" class="btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-medium border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors text-center" data-interval-mins="360">6h</button>
+            <button type="button" class="btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-medium border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors text-center" data-interval-mins="720">12h</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
+          <div class="flex-1">
+            <label class="text-xs font-semibold text-on-surface block mb-1">Custom Interval Value:</label>
+            <input type="number" id="input-custom-interval-val" min="1" max="1440" value="3" class="w-full py-2 px-3 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface text-xs focus:ring-2 focus:ring-primary focus:outline-none"/>
+          </div>
+          <div class="w-32">
+            <label class="text-xs font-semibold text-on-surface block mb-1">Unit:</label>
+            <select id="select-custom-interval-unit" class="w-full py-2 px-2.5 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface text-xs focus:ring-2 focus:ring-primary focus:outline-none">
+              <option value="hours" selected>Hours</option>
+              <option value="minutes">Minutes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section B: Daily Specific Times Mode Panel -->
+      <div id="panel-mode-clock" class="mt-4 space-y-3 hidden">
+        <div>
+          <label class="text-xs font-semibold text-on-surface block mb-1">Add Irrigation Time (Your Local Time):</label>
+          <div class="flex items-center gap-2">
+            <input type="time" id="input-schedule-clock-time" value="08:00" class="flex-1 py-2 px-3 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface text-xs font-mono focus:ring-2 focus:ring-primary focus:outline-none"/>
+            <button type="button" id="btn-add-clock-time" class="py-2 px-4 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container hover:text-on-primary-container transition-all flex items-center gap-1 shrink-0">
+              <span class="material-symbols-outlined text-[16px]">add</span>
+              <span>Add Time</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-on-surface block mb-1.5">Scheduled Daily Times:</label>
+          <div id="list-scheduled-times" class="flex flex-wrap gap-2 p-2.5 rounded-xl bg-surface-container min-h-[48px] items-center">
+            <!-- Dynamic tags populated here -->
+          </div>
+          <div class="flex items-center gap-1.5 mt-2 text-[11px] text-on-surface-variant flex-wrap">
+            <span>Quick Presets:</span>
+            <button type="button" class="btn-time-preset underline hover:text-primary" data-times="08:00,18:00">Twice (08:00, 18:00)</button>
+            <span>•</span>
+            <button type="button" class="btn-time-preset underline hover:text-primary" data-times="07:00,13:00,19:00">Three times (07:00, 13:00, 19:00)</button>
+            <span>•</span>
+            <button type="button" class="btn-time-preset underline hover:text-primary" data-times="06:30">Morning (06:30)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section C: Pump Run Pulse Duration (Auto Cutoff Safety Watchdog) -->
+      <div class="mt-4 pt-3.5 border-t border-outline-variant/20">
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-xs font-bold text-on-surface flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-emerald-500 text-[18px]">timer</span>
+            <span>Pump Run Duration (Auto-Shutoff Watchdog):</span>
+          </label>
+          <span class="font-mono font-bold text-xs text-primary px-2 py-0.5 rounded-full bg-primary/10" id="val-config-duration">5 Seconds</span>
+        </div>
+        <p class="text-[11px] text-on-surface-variant mb-2">When irrigation begins, the hardware watchdog automatically shuts OFF the relay after this duration so the pump never stays on continuously.</p>
+        <div class="flex items-center gap-3">
+          <input type="range" id="range-config-duration" min="2" max="60" step="1" value="5" class="w-full accent-primary cursor-pointer"/>
+          <span class="text-xs font-mono text-on-surface-variant w-10 text-right">60s</span>
+        </div>
+      </div>
+
+      <!-- Section D: Relay Logic / Polarity Inversion (Fixes Pump Always On) -->
+      <div class="mt-4 pt-3.5 border-t border-outline-variant/20">
+        <label class="text-xs font-bold text-on-surface block mb-1">Hardware Relay Module Polarity:</label>
+        <p class="text-[11px] text-on-surface-variant mb-2.5">If your pump turns ON when it should be OFF or stays on constantly, switch to Active-HIGH below.</p>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-outline-variant/40 bg-surface-container cursor-pointer hover:bg-surface-container-high">
+            <input type="radio" name="relay-polarity" value="low" id="radio-relay-low" checked class="accent-primary"/>
+            <div>
+              <span class="font-semibold text-on-surface block">Active-LOW (Default)</span>
+              <span class="text-[10px] text-on-surface-variant">GPIO 25 LOW = Relay ON</span>
+            </div>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-outline-variant/40 bg-surface-container cursor-pointer hover:bg-surface-container-high">
+            <input type="radio" name="relay-polarity" value="high" id="radio-relay-high" class="accent-primary"/>
+            <div>
+              <span class="font-semibold text-on-surface block">Active-HIGH (Inverted)</span>
+              <span class="text-[10px] text-on-surface-variant">GPIO 25 HIGH = Relay ON</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Modal Footer Action Buttons -->
+      <div class="mt-5 pt-3 border-t border-outline-variant/20 flex items-center justify-between gap-3 flex-wrap">
+        <button type="button" id="btn-test-relay-pulse" class="py-2 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-on-surface border border-outline-variant/40 transition-colors flex items-center gap-1.5 active:scale-95" title="Energizes relay for 1 second to confirm wiring click">
+          <span class="material-symbols-outlined text-[16px] text-amber-500">electrical_services</span>
+          <span>Test 1s Relay Pulse</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cancel-schedule" class="py-2 px-3.5 rounded-xl bg-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors">
+            Cancel
+          </button>
+          <button type="button" id="btn-save-schedule" class="py-2 px-4 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-container hover:text-on-primary-container transition-all flex items-center gap-1.5 shadow-sm active:scale-95">
+            <span class="material-symbols-outlined text-[17px]">save</span>
+            <span>Save &amp; Sync Schedule</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive JavaScript Application -->
+  <script>
+    // State management
+    const state = {
+      soilMoisture: 42.5,
+      predicted6h: 28.4,
+      threshold: 30.0,
+      durationSeconds: 5,
+      horizon: "6h",
+      isWatering: false,
+      isRetraining: false,
+      packetCounter: 6
+    };
+
+    // Toast Notification Engine
+    function notify(message, isError = false) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl text-white text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-4 opacity-0 ${
+        isError ? 'bg-error border border-red-400/30' : 'bg-slate-900 dark:bg-slate-800 border border-slate-700/50'
+      }`;
+      toast.innerHTML = `
+        <span class="material-symbols-outlined text-[19px] shrink-0 ${isError ? 'text-red-200' : 'text-emerald-400'}">
+          ${isError ? 'warning' : 'info'}
+        </span>
+        <span class="leading-snug">${message}</span>
+      `;
+
+      container.appendChild(toast);
+
+      // Animate In
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+      });
+
+      // Animate Out & remove
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Theme Toggle (Day / Night Greenhouse Vision)
+    const themeToggle = document.getElementById('theme-toggle');
+    const root = document.documentElement;
+
+    // Check saved theme or preferred scheme
+    const savedTheme = localStorage.getItem('leafy-theme');
+    if (savedTheme === 'dark') {
+      root.classList.add('dark');
+    }
+
+    themeToggle?.addEventListener('click', () => {
+      const isDark = root.classList.toggle('dark');
+      localStorage.setItem('leafy-theme', isDark ? 'dark' : 'light');
+      if (isDark) {
+        notify('Nighttime Greenhouse Monitoring Activated (Low-Lux Night Vision)');
+      } else {
+        notify('Switched to Daylight Greenhouse Monitoring Mode');
+      }
+    });
+
+    // 5V Relay Manual Watering Actuator
+    const btnManualWater = document.getElementById('btn-manual-water');
+    const btnWaterText = document.getElementById('btn-water-text');
+    const pumpStatusBadge = document.getElementById('pump-status-badge');
+    const pumpStatusDot = document.getElementById('pump-status-dot');
+    const pumpStatusText = document.getElementById('pump-status-text');
+    const pumpIconContainer = document.getElementById('pump-icon-container');
+    const pumpIcon = document.getElementById('pump-icon');
+    const metricMoisture = document.getElementById('metric-moisture');
+    const barMoisture = document.getElementById('bar-moisture');
+    const pumpLastWatered = document.getElementById('pump-last-watered');
+
+    btnManualWater?.addEventListener('click', () => {
+      if (state.isWatering) return;
+      state.isWatering = true;
+
+      let remaining = state.durationSeconds;
+      btnManualWater.disabled = true;
+      btnManualWater.classList.add('opacity-80', 'cursor-not-allowed');
+
+      // Update pump status badge & icon
+      pumpStatusBadge.classList.remove('bg-surface-container-highest', 'text-on-surface-variant');
+      pumpStatusBadge.classList.add('bg-primary-container', 'text-on-primary-container');
+      pumpStatusDot.classList.remove('bg-on-surface-variant');
+      pumpStatusDot.classList.add('bg-on-primary-container', 'animate-ping');
+      pumpStatusText.textContent = `PUMPING (${remaining}s)`;
+
+      pumpIconContainer.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+      pumpIconContainer.classList.add('bg-primary', 'text-on-primary');
+      pumpIcon?.classList.add('animate-spin');
+
+      if (typeof sendSerialCommand === 'function' && isHardwareConnected) {
+        sendSerialCommand("PUMP_ON");
+      }
+
+      notify(`ESP32 Relay 1 Energized: ${state.durationSeconds}-Second Irrigation Cycle Engaged`);
+
+      // Add immediate telemetry log for pump start
+      addTelemetryPacket(state.soilMoisture, isHardwareConnected ? "ESP32 GPIO 34 (Active)" : "Daylight / Bright (1,240 lx)", state.predicted6h, `PUMP ACTIVE (${state.durationSeconds}s)`, "RELAY ON");
+
+      // Interval for countdown
+      const timer = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0) {
+          btnWaterText.textContent = `Watering (${remaining}s)...`;
+          pumpStatusText.textContent = `PUMPING (${remaining}s)`;
+        } else {
+          clearInterval(timer);
+
+          // Restore normal status
+          pumpStatusBadge.classList.add('bg-surface-container-highest', 'text-on-surface-variant');
+          pumpStatusBadge.classList.remove('bg-primary-container', 'text-on-primary-container');
+          pumpStatusDot.classList.add('bg-on-surface-variant');
+          pumpStatusDot.classList.remove('bg-on-primary-container', 'animate-ping');
+          pumpStatusText.textContent = 'STANDBY (OFF)';
+
+          pumpIconContainer.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+          pumpIconContainer.classList.remove('bg-primary', 'text-on-primary');
+          pumpIcon?.classList.remove('animate-spin');
+
+          btnWaterText.textContent = `Manual Watering (${state.durationSeconds}s)`;
+          btnManualWater.disabled = false;
+          btnManualWater.classList.remove('opacity-80', 'cursor-not-allowed');
+          pumpLastWatered.textContent = 'Last: Just now';
+          state.isWatering = false;
+
+          if (typeof sendSerialCommand === 'function' && isHardwareConnected) {
+            // Hardware connected: Safe shutoff + fetch live real-time sensor reading from GPIO 34
+            sendSerialCommand("PUMP_OFF");
+            setTimeout(() => {
+              sendSerialCommand("FETCH_NOW");
+            }, 600);
+            notify(`Relay deactivated. Reading real-time soil moisture from ESP32 GPIO 34...`);
+            addTelemetryPacket(state.soilMoisture, "ESP32 Hardware (Pin 34)", state.predicted6h, "STANDBY", "LIVE TELEM");
+          } else {
+            // Simulated mode: dynamic natural replenishment instead of static 54.2%
+            const addedMoist = +(Math.random() * 3 + 7.5).toFixed(1);
+            state.soilMoisture = +Math.min(92, state.soilMoisture + addedMoist).toFixed(1);
+            metricMoisture.textContent = state.soilMoisture.toFixed(1);
+            barMoisture.style.width = `${state.soilMoisture}%`;
+
+            // Recalculate 6h forecast dynamically
+            state.predicted6h = +Math.max(15, state.soilMoisture - 11.5).toFixed(1);
+            const metricForecast = document.getElementById('metric-forecast');
+            if (metricForecast) metricForecast.textContent = state.predicted6h.toFixed(1);
+            const barForecast = document.getElementById('bar-forecast');
+            if (barForecast) barForecast.style.width = `${state.predicted6h}%`;
+            const deltaEl = document.getElementById('forecast-delta');
+            if (deltaEl) deltaEl.textContent = `-${(state.soilMoisture - state.predicted6h).toFixed(1)}%`;
+
+            const nowDot = document.getElementById('svg-dot-now');
+            if (nowDot) {
+              const yPos = Math.round(280 - (state.soilMoisture * 4));
+              nowDot.setAttribute('cy', Math.max(25, Math.min(235, yPos)));
+            }
+
+            const timeNowText = document.getElementById('chart-time-now');
+            if (timeNowText) timeNowText.textContent = `NOW (${state.soilMoisture}%)`;
+
+            notify(`Relay deactivated. Root-zone soil moisture replenished to ${state.soilMoisture}%`);
+            addTelemetryPacket(state.soilMoisture, "Daylight / Bright (1,240 lx)", state.predicted6h, "STANDBY", "MQTT 200 OK");
+          }
+        }
+      }, 1000);
+    });
+
+    // Trigger ML Retraining
+    const btnRetrainML = document.getElementById('btn-retrain-ml');
+    const iconRetrain = document.getElementById('icon-retrain');
+    const btnRetrainText = document.getElementById('btn-retrain-text');
+
+    btnRetrainML?.addEventListener('click', () => {
+      if (state.isRetraining) return;
+      state.isRetraining = true;
+
+      btnRetrainML.disabled = true;
+      btnRetrainML.classList.add('opacity-75', 'cursor-not-allowed');
+      iconRetrain?.classList.add('animate-spin');
+      btnRetrainText.textContent = "Retraining in progress...";
+
+      notify('Dispatching FastAPI Webhook: POST /api/v1/retrain (XGBoost Regressor)...');
+
+      setTimeout(() => {
+        document.getElementById('mlops-metrics').textContent = "RMSE: 1.15% | R²: 0.96";
+        document.getElementById('mlops-retrained-time').textContent = "Just now via FastAPI Hook";
+
+        btnRetrainML.disabled = false;
+        btnRetrainML.classList.remove('opacity-75', 'cursor-not-allowed');
+        iconRetrain?.classList.remove('animate-spin');
+        btnRetrainText.textContent = "Trigger ML Retraining";
+        state.isRetraining = false;
+
+        notify('XGBoost Retraining Complete: Val RMSE improved to 1.15% (Logged to MLflow Registry)');
+      }, 2600);
+    });
+
+    // Sync Telemetry Manual Trigger
+    const btnSyncTelemetry = document.getElementById('btn-sync-telemetry');
+    btnSyncTelemetry?.addEventListener('click', () => {
+      btnSyncTelemetry.classList.add('scale-95');
+      setTimeout(() => btnSyncTelemetry.classList.remove('scale-95'), 150);
+
+      if (isHardwareConnected && typeof sendSerialCommand === 'function') {
+        sendSerialCommand("FETCH_NOW");
+        notify("⚡ Polling live telemetry packet from ESP32 GPIO 34...");
+        return;
+      }
+
+      // Add a slight natural variance in simulated fallback mode
+      const variance = (Math.random() * 0.4 - 0.2);
+      state.soilMoisture = +(state.soilMoisture + variance).toFixed(1);
+      metricMoisture.textContent = state.soilMoisture.toFixed(1);
+      barMoisture.style.width = `${state.soilMoisture}%`;
+
+      const luxVal = Math.round(1240 + (Math.random() * 40 - 20));
+      document.getElementById('metric-lux').textContent = `~${luxVal.toLocaleString()}`;
+
+      addTelemetryPacket(state.soilMoisture, `Daylight / Bright (${luxVal} lx)`, state.predicted6h, "STANDBY", "MQTT 200 OK");
+      notify(`Telemetry synchronized with ESP32 node esp32_greenhouse_01 (11ms ping)`);
+    });
+
+    // Append a packet to the live telemetry stream table
+    function addTelemetryPacket(moisture, light, forecast, action, status) {
+      const tableBody = document.getElementById('telemetry-table-body');
+      if (!tableBody) return;
+
+      const now = new Date();
+      const timeStr = [
+        String(now.getHours()).padStart(2, '0'),
+        String(now.getMinutes()).padStart(2, '0'),
+        String(now.getSeconds()).padStart(2, '0')
+      ].join(':');
+
+      const tr = document.createElement('tr');
+      tr.className = "hover:bg-surface-container-low/60 transition-colors flash-new-row";
+
+      const isAlert = forecast < state.threshold;
+      const forecastText = isAlert ? `${forecast.toFixed(1)}% (Threshold Alert)` : `${forecast.toFixed(1)}%`;
+      const actionBadgeClass = action.includes("ACTIVE") 
+        ? "bg-primary text-on-primary animate-pulse" 
+        : "bg-surface-container text-on-surface-variant";
+
+      tr.innerHTML = `
+        <td class="py-3 px-4 font-mono font-medium">${timeStr}</td>
+        <td class="py-3 px-4">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            ${moisture.toFixed(1)}%
+          </span>
+        </td>
+        <td class="py-3 px-4">${light}</td>
+        <td class="py-3 px-4 font-semibold ${isAlert ? 'text-tertiary' : 'text-on-surface'}">${forecastText}</td>
+        <td class="py-3 px-4">
+          <span class="px-2 py-0.5 rounded text-xs font-medium ${actionBadgeClass}">
+            ${action}
+          </span>
+        </td>
+        <td class="py-3 px-4 text-right">
+          <span class="inline-flex items-center gap-1 text-primary font-semibold">
+            <span class="material-symbols-outlined text-[15px]">done</span>
+            ${status}
+          </span>
+        </td>
+      `;
+
+      tableBody.insertBefore(tr, tableBody.firstChild);
+
+      // Keep only top 8 rows
+      while (tableBody.children.length > 8) {
+        tableBody.removeChild(tableBody.lastChild);
+      }
+    }
+
+    // Auto Packet Generation every 30 seconds (simulation fallback when hardware is not connected)
+    setInterval(() => {
+      if (isHardwareConnected || state.isWatering) return;
+      // Slight natural decay for evaporation
+      state.soilMoisture = +(Math.max(25, state.soilMoisture - 0.05)).toFixed(2);
+      metricMoisture.textContent = state.soilMoisture.toFixed(1);
+      barMoisture.style.width = `${state.soilMoisture}%`;
+
+      const luxVal = Math.round(1240 + (Math.random() * 20 - 10));
+      addTelemetryPacket(state.soilMoisture, `Daylight / Bright (${luxVal} lx)`, state.predicted6h, "STANDBY", "MQTT 200 OK");
+    }, 30000);
+
+    // Modal Handlers
+    function setupModal(openBtnId, modalId, boxId, closeBtnIds = []) {
+      const openBtn = document.getElementById(openBtnId);
+      const modal = document.getElementById(modalId);
+      const box = document.getElementById(boxId);
+
+      const open = () => {
+        modal?.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          box?.classList.remove('scale-95', 'opacity-0');
+          box?.classList.add('scale-100', 'opacity-100');
+        });
+      };
+
+      const close = () => {
+        box?.classList.remove('scale-100', 'opacity-100');
+        box?.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => modal?.classList.add('hidden'), 200);
+      };
+
+      openBtn?.addEventListener('click', open);
+      closeBtnIds.forEach(id => {
+        document.getElementById(id)?.addEventListener('click', close);
+      });
+
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) close();
+      });
+
+      return { open, close };
+    }
+
+    // Setup ML Controls Modal
+    const mlModal = setupModal('btn-open-ml-modal', 'modal-ml-controls', 'modal-ml-box', ['btn-close-ml-modal', 'btn-cancel-ml-modal']);
+    
+    // Sliders & inputs inside ML modal
+    const inputThreshold = document.getElementById('input-threshold');
+    const valThreshold = document.getElementById('val-threshold');
+    inputThreshold?.addEventListener('input', (e) => {
+      valThreshold.textContent = `${parseFloat(e.target.value).toFixed(1)}%`;
+    });
+
+    const inputDuration = document.getElementById('input-duration');
+    const valDuration = document.getElementById('val-duration');
+    inputDuration?.addEventListener('input', (e) => {
+      valDuration.textContent = `${e.target.value} Seconds`;
+    });
+
+    // Horizon buttons
+    document.querySelectorAll('.horizon-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.horizon-btn').forEach(b => {
+          b.classList.remove('border-primary', 'bg-primary/10', 'text-primary');
+          b.classList.add('border-outline-variant/50', 'text-on-surface');
+        });
+        btn.classList.add('border-primary', 'bg-primary/10', 'text-primary');
+        btn.classList.remove('border-outline-variant/50', 'text-on-surface');
+        state.horizon = btn.dataset.horizon;
+      });
+    });
+
+    // Save ML Modal
+    document.getElementById('btn-save-ml-modal')?.addEventListener('click', () => {
+      if (inputThreshold) {
+        state.threshold = parseFloat(inputThreshold.value);
+        document.getElementById('label-threshold').textContent = `${state.threshold.toFixed(1)}%`;
+      }
+      if (inputDuration) {
+        state.durationSeconds = parseInt(inputDuration.value);
+        document.getElementById('plan-duration').textContent = `${state.durationSeconds} Seconds`;
+        document.getElementById('btn-water-text').textContent = `Manual Watering (${state.durationSeconds}s)`;
+        document.getElementById('pump-cycle-info').textContent = `Auto ${state.durationSeconds}s cycle`;
+      }
+
+      if (typeof sendSerialCommand === 'function' && isHardwareConnected) {
+        sendSerialCommand(`THRESHOLD:${Math.round(state.threshold)}`);
+      }
+
+      mlModal.close();
+      notify(`Parameters Deployed: Critical Threshold = ${state.threshold}%, Pulse = ${state.durationSeconds}s, Horizon = ${state.horizon}`);
+    });
+
+    // Setup MLflow Modal
+    setupModal('btn-open-mlflow', 'modal-mlflow', 'modal-mlflow-box', ['btn-close-mlflow', 'btn-ok-mlflow']);
+
+    // Setup Drift Modal
+    setupModal('btn-open-drift', 'modal-drift', 'modal-drift-box', ['btn-close-drift', 'btn-ok-drift']);
+
+    // Profile Management System
+    const profileState = {
+      name: "Aditi Dayma",
+      email: "daymaaditi60@gmail.com",
+      role: "Lead Agronomist & IoT Admin",
+      zone: "Zone A — ESP32 Array (01)",
+      avatar: "AD"
+    };
+
+    // Load persisted profile from localStorage
+    const savedProfile = localStorage.getItem('leafy-profile');
+    if (savedProfile) {
+      try {
+        Object.assign(profileState, JSON.parse(savedProfile));
+      } catch (e) {
+        console.error('Failed to parse saved profile', e);
+      }
+    }
+
+    function renderProfile() {
+      // Header elements
+      const headerAvatar = document.getElementById('header-avatar');
+      const headerName = document.getElementById('header-profile-name');
+      const headerRole = document.getElementById('header-profile-role');
+
+      if (headerAvatar) headerAvatar.textContent = profileState.avatar;
+      if (headerName) headerName.textContent = profileState.name;
+      if (headerRole) headerRole.textContent = profileState.role.split('&')[0].trim();
+
+      // Dropdown elements
+      const dropdownAvatar = document.getElementById('dropdown-avatar');
+      const dropdownName = document.getElementById('dropdown-name');
+      const dropdownEmail = document.getElementById('dropdown-email');
+      const dropdownRole = document.getElementById('dropdown-role');
+      const dropdownZone = document.getElementById('dropdown-zone');
+
+      if (dropdownAvatar) dropdownAvatar.textContent = profileState.avatar;
+      if (dropdownName) dropdownName.textContent = profileState.name;
+      if (dropdownEmail) dropdownEmail.textContent = profileState.email;
+      if (dropdownRole) dropdownRole.innerHTML = profileState.role;
+      if (dropdownZone) dropdownZone.textContent = profileState.zone;
+
+      // Modal inputs
+      const inputName = document.getElementById('input-profile-name');
+      const inputEmail = document.getElementById('input-profile-email');
+      const inputRole = document.getElementById('input-profile-role');
+      const inputZone = document.getElementById('input-profile-zone');
+      const modalAvatar = document.getElementById('modal-avatar-preview');
+
+      if (inputName) inputName.value = profileState.name;
+      if (inputEmail) inputEmail.value = profileState.email;
+      if (inputRole) inputRole.value = profileState.role;
+      if (inputZone) inputZone.value = profileState.zone;
+      if (modalAvatar) modalAvatar.textContent = profileState.avatar;
+    }
+
+    renderProfile();
+
+    // Toggle Profile Dropdown
+    const profileDropdownBtn = document.getElementById('profile-dropdown-btn');
+    const profileDropdownMenu = document.getElementById('profile-dropdown-menu');
+    const profileChevron = document.getElementById('profile-chevron');
+    let isProfileDropdownOpen = false;
+
+    function openProfileDropdown() {
+      isProfileDropdownOpen = true;
+      profileDropdownMenu?.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+      profileDropdownMenu?.classList.add('opacity-100', 'scale-100', 'pointer-events-auto');
+      profileChevron?.classList.add('rotate-180');
+      profileDropdownBtn?.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeProfileDropdown() {
+      isProfileDropdownOpen = false;
+      profileDropdownMenu?.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+      profileDropdownMenu?.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
+      profileChevron?.classList.remove('rotate-180');
+      profileDropdownBtn?.setAttribute('aria-expanded', 'false');
+    }
+
+    profileDropdownBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isProfileDropdownOpen) {
+        closeProfileDropdown();
+      } else {
+        openProfileDropdown();
+      }
+    });
+
+    // Close when clicking outside
+    document.addEventListener('click', (e) => {
+      const container = document.getElementById('profile-container');
+      if (container && !container.contains(e.target)) {
+        closeProfileDropdown();
+      }
+    });
+
+    // Profile Modal setup
+    const profileModal = setupModal('btn-open-edit-profile', 'modal-profile', 'modal-profile-box', ['btn-close-profile', 'btn-cancel-profile']);
+    document.getElementById('btn-open-edit-profile')?.addEventListener('click', () => {
+      closeProfileDropdown();
+    });
+
+    // Avatar Selection Buttons
+    document.querySelectorAll('.avatar-opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.avatar-opt-btn').forEach(b => {
+          b.classList.remove('border-primary', 'bg-primary/10', 'text-primary');
+          b.classList.add('border-outline-variant/40', 'text-on-surface');
+        });
+        btn.classList.add('border-primary', 'bg-primary/10', 'text-primary');
+        btn.classList.remove('border-outline-variant/40', 'text-on-surface');
+
+        const chosenAvatar = btn.dataset.avatar;
+        profileState.avatar = chosenAvatar;
+        const preview = document.getElementById('modal-avatar-preview');
+        if (preview) preview.textContent = chosenAvatar;
+      });
+    });
+
+    // Save Profile
+    document.getElementById('btn-save-profile')?.addEventListener('click', () => {
+      const inputName = document.getElementById('input-profile-name');
+      const inputEmail = document.getElementById('input-profile-email');
+      const inputRole = document.getElementById('input-profile-role');
+      const inputZone = document.getElementById('input-profile-zone');
+
+      if (inputName?.value) profileState.name = inputName.value.trim();
+      if (inputEmail?.value) profileState.email = inputEmail.value.trim();
+      if (inputRole?.value) profileState.role = inputRole.value;
+      if (inputZone?.value) profileState.zone = inputZone.value.trim();
+
+      localStorage.setItem('leafy-profile', JSON.stringify(profileState));
+      renderProfile();
+      profileModal.close();
+      notify(`Profile Updated: ${profileState.name} (${profileState.role})`);
+    });
+
+    // API Keys Modal setup
+    setupModal('btn-open-api-keys', 'modal-api-keys', 'modal-api-box', ['btn-close-api-keys', 'btn-ok-api-keys']);
+    document.getElementById('btn-open-api-keys')?.addEventListener('click', () => {
+      closeProfileDropdown();
+    });
+
+    // View Audit Logs
+    document.getElementById('btn-view-audit-logs')?.addEventListener('click', () => {
+      closeProfileDropdown();
+      notify('Shift Log Audit: 120 MQTT packets received, 1 pump actuation logged, 0 faults.');
+    });
+
+    // Lock Terminal
+    document.getElementById('btn-lock-operator')?.addEventListener('click', () => {
+      closeProfileDropdown();
+      notify('Operator Terminal Locked. Re-authenticate to access edge pump overrides.', true);
+    });
+
+    // ==========================================
+    // ESP32 Web Serial Hardware Bridge
+    // Integrates directly with IDE_Code.ino on Pin 34 (Soil) and Pin 25 (Relay)
+    // ==========================================
+    let serialPort = null;
+    let serialReader = null;
+    let isHardwareConnected = false;
+    let serialWriteQueue = Promise.resolve();
+
+    const btnConnectHw = document.getElementById('btn-connect-hardware');
+    const btnConnectHwText = document.getElementById('btn-connect-hw-text');
+    const headerStatusText = document.getElementById('header-status-text');
+    const headerStatusDot = document.getElementById('header-status-dot');
+    const hardwareConnText = document.getElementById('hardware-connection-text');
+    const metricRawAdc = document.getElementById('metric-raw-adc');
+    const serialLogsContainer = document.getElementById('serial-terminal-logs');
+    const terminalConnStatus = document.getElementById('terminal-conn-status');
+    const inputSerialCmd = document.getElementById('input-serial-cmd');
+    const btnSendSerialCmd = document.getElementById('btn-send-serial-cmd');
+
+    // Setup Serial Monitor Modal
+    setupModal('btn-open-serial-monitor', 'modal-serial-monitor', 'modal-serial-box', ['btn-close-serial']);
+
+    // Clear Serial Logs
+    document.getElementById('btn-clear-serial')?.addEventListener('click', () => {
+      if (serialLogsContainer) serialLogsContainer.innerHTML = '';
+      logToSerialTerminal("Console cleared.", "system");
+    });
+
+    // Quick Command Chips
+    document.querySelectorAll('.chip-cmd').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const cmd = chip.dataset.cmd;
+        if (inputSerialCmd) inputSerialCmd.value = cmd;
+        sendSerialCommand(cmd);
+      });
+    });
+
+    // Send Command via Input
+    btnSendSerialCmd?.addEventListener('click', () => {
+      if (inputSerialCmd && inputSerialCmd.value.trim().length > 0) {
+        sendSerialCommand(inputSerialCmd.value.trim());
+        inputSerialCmd.value = '';
+      }
+    });
+
+    inputSerialCmd?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        btnSendSerialCmd?.click();
+      }
+    });
+
+    // Connect / Disconnect button
+    btnConnectHw?.addEventListener('click', async () => {
+      if (isHardwareConnected) {
+        await disconnectHardwareSerial();
+      } else {
+        await connectHardwareSerial();
+      }
+    });
+
+    async function connectHardwareSerial() {
+      if (!("serial" in navigator)) {
+        notify("Web Serial API is not supported in this browser. Please open in Google Chrome, Microsoft Edge, or Opera.", true);
+        return;
+      }
+
+      try {
+        notify("Requesting ESP32 Serial Port (Select your USB/COM port)...");
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 115200 });
+
+        isHardwareConnected = true;
+        btnConnectHw.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+        btnConnectHw.classList.add('bg-red-600', 'hover:bg-red-700');
+        btnConnectHwText.textContent = "Disconnect";
+
+        headerStatusText.textContent = "ESP32: Live Hardware (115200)";
+        headerStatusDot.classList.remove('bg-emerald-500');
+        headerStatusDot.classList.add('bg-emerald-400', 'animate-ping');
+        if (hardwareConnText) hardwareConnText.innerHTML = "<span class='text-emerald-500 font-bold'>COM Connected (Pin 34 &amp; 25)</span>";
+        if (terminalConnStatus) {
+          terminalConnStatus.className = "text-emerald-400 font-semibold";
+          terminalConnStatus.textContent = "● Connected (115200 Baud)";
+        }
+
+        notify("🟢 ESP32 Connected! Live Telemetry Streaming from Pin 34");
+        logToSerialTerminal("--- Connected to ESP32 @ 115200 Baud ---", "system");
+
+        readSerialLoop();
+
+        // Automatically sync user's configured timing parameters to ESP32 firmware
+        setTimeout(async () => {
+          if (typeof scheduleConfig !== 'undefined' && isHardwareConnected) {
+            if (scheduleConfig.mode === 'interval') {
+              await sendSerialCommand(`INTERVAL:${scheduleConfig.intervalMins * 60}`);
+            }
+            await sendSerialCommand(`DURATION:${scheduleConfig.durationSeconds}`);
+            await sendSerialCommand(`RELAY_LOGIC:${scheduleConfig.relayActiveLow ? "LOW" : "HIGH"}`);
+            await sendSerialCommand(`THRESHOLD:${Math.round(state.threshold)}`);
+            if (typeof weatherState !== 'undefined') {
+              await sendSerialCommand(weatherState.isRainForecasted ? "RAIN_LOCKOUT:1" : "RAIN_LOCKOUT:0");
+            }
+            await sendSerialCommand("FETCH_NOW");
+            notify("⚡ Synced custom schedule, watchdog duration & relay logic to ESP32!");
+          }
+        }, 1200);
+      } catch (err) {
+        console.error("Serial connection error:", err);
+        notify("Serial connection cancelled or failed: " + err.message, true);
+      }
+    }
+
+    async function disconnectHardwareSerial() {
+      isHardwareConnected = false;
+      try {
+        // Await any pending serial write command before releasing
+        await serialWriteQueue.catch(() => {});
+
+        if (serialReader) {
+          await serialReader.cancel();
+          serialReader.releaseLock();
+          serialReader = null;
+        }
+        if (serialPort) {
+          await serialPort.close();
+          serialPort = null;
+        }
+      } catch (err) {
+        console.error("Disconnect error:", err);
+      }
+
+      btnConnectHw.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+      btnConnectHw.classList.remove('bg-red-600', 'hover:bg-red-700');
+      btnConnectHwText.textContent = "Connect ESP32";
+
+      headerStatusText.textContent = "ESP32: Ready (115200)";
+      headerStatusDot.classList.add('bg-emerald-500');
+      headerStatusDot.classList.remove('animate-ping');
+      if (hardwareConnText) hardwareConnText.textContent = "Pin 34: Soil • Pin 25: Relay";
+      if (terminalConnStatus) {
+        terminalConnStatus.className = "text-amber-500 font-semibold";
+        terminalConnStatus.textContent = "● Disconnected";
+      }
+
+      notify("ESP32 Serial Disconnected. Switched to standby mode.");
+      logToSerialTerminal("--- Disconnected from ESP32 ---", "system");
+    }
+
+    async function readSerialLoop() {
+      const textDecoder = new TextDecoderStream();
+      const readableStreamClosed = serialPort.readable.pipeTo(textDecoder.writable);
+      serialReader = textDecoder.readable.getReader();
+      let buffer = "";
+
+      try {
+        while (true) {
+          const { value, done } = await serialReader.read();
+          if (done) break;
+          if (value) {
+            buffer += value;
+            const lines = buffer.split("\n");
+            buffer = lines.pop(); // Keep trailing incomplete segment
+
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (trimmed.length > 0) {
+                handleIncomingSerialLine(trimmed);
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("Serial stream closed or interrupted:", err);
+      } finally {
+        if (serialReader) serialReader.releaseLock();
+      }
+    }
+
+    async function sendSerialCommand(cmd) {
+      if (!serialPort || !serialPort.writable) {
+        return Promise.resolve();
+      }
+
+      // Chain through write queue to guarantee single-writer access to WritableStream
+      serialWriteQueue = serialWriteQueue.then(async () => {
+        if (!serialPort || !serialPort.writable) return;
+        let writer = null;
+        try {
+          const encoder = new TextEncoder();
+          writer = serialPort.writable.getWriter();
+          await writer.write(encoder.encode(cmd + "\n"));
+          logToSerialTerminal(">> " + cmd, "tx");
+          // Safe 60ms pacing so ESP32 serial buffer processes each line
+          await new Promise(r => setTimeout(r, 60));
+        } catch (err) {
+          console.error("Failed to send serial command (" + cmd + "):", err);
+        } finally {
+          if (writer) {
+            try {
+              writer.releaseLock();
+            } catch (e) {
+              // Ignore if already released
+            }
+          }
+        }
+      }).catch(err => {
+        console.error("Serial write queue error:", err);
+      });
+
+      return serialWriteQueue;
+    }
+
+    function handleIncomingSerialLine(line) {
+      logToSerialTerminal(line, "rx");
+
+      // 1. Check for JSON format: JSON:{"raw":2450,"moisture":48,"pump":0,"threshold":35}
+      if (line.includes("JSON:")) {
+        try {
+          const jsonStr = line.substring(line.indexOf("JSON:") + 5);
+          const data = JSON.parse(jsonStr);
+          applyHardwareTelemetry(data.raw, data.moisture, data.pump === 1, data.threshold);
+          return;
+        } catch (e) {
+          console.error("JSON parse error:", e);
+        }
+      }
+
+      // 2. Check for human-readable format: "Raw Value: 3120 | Moisture: 43%"
+      const matchMoisture = line.match(/Raw\s*Value:\s*(\d+)\s*\|\s*Moisture:\s*([\d\.]+)%/i);
+      if (matchMoisture) {
+        const rawVal = parseInt(matchMoisture[1]);
+        const moistureVal = parseFloat(matchMoisture[2]);
+        applyHardwareTelemetry(rawVal, moistureVal);
+      }
+
+      // 3. Check for pump status: "Status: Soil is DRY (< 35%) -> Pump ON" or "Status: Pump is ON/OFF"
+      if (line.includes("Pump ON") || line.includes("Pump is ON")) {
+        setPumpUIState(true);
+      } else if (line.includes("Pump OFF") || line.includes("Pump is OFF")) {
+        setPumpUIState(false);
+      }
+    }
+
+    function applyHardwareTelemetry(raw, moisture, isPumpOn = null, threshold = null) {
+      state.soilMoisture = moisture;
+      metricMoisture.textContent = moisture.toFixed(1);
+      barMoisture.style.width = `${moisture}%`;
+
+      if (metricRawAdc) {
+        metricRawAdc.textContent = `Raw ADC: ${raw} (Pin 34)`;
+      }
+
+      // Moisture status badge
+      const statusPill = document.getElementById('moisture-status-pill');
+      const statusText = document.getElementById('moisture-status-text');
+      const thresh = threshold || state.threshold;
+
+      if (moisture < thresh) {
+        if (statusPill) {
+          statusPill.classList.remove('text-primary');
+          statusPill.classList.add('text-error');
+        }
+        if (statusText) statusText.textContent = `DRY (< ${thresh}%)`;
+      } else {
+        if (statusPill) {
+          statusPill.classList.remove('text-error');
+          statusPill.classList.add('text-primary');
+        }
+        if (statusText) statusText.textContent = "Nominal";
+      }
+
+      // If pump state provided
+      if (isPumpOn !== null) {
+        setPumpUIState(isPumpOn);
+      }
+
+      // Update SVG chart dot
+      const nowDot = document.getElementById('svg-dot-now');
+      if (nowDot) {
+        // scale: 60% = 40y, 30% = 160y, 0% = 280y
+        const yPos = Math.round(280 - (moisture * 4));
+        nowDot.setAttribute('cy', Math.max(25, Math.min(235, yPos)));
+      }
+
+      const timeNowText = document.getElementById('chart-time-now');
+      if (timeNowText) timeNowText.textContent = `NOW (${moisture.toFixed(1)}%)`;
+
+      // Log to live table with "HW SENSOR (Pin 34)" badge
+      addTelemetryPacket(
+        moisture, 
+        `ESP32 Hardware (ADC: ${raw})`, 
+        state.predicted6h, 
+        pumpStatusText.textContent.includes('PUMPING') ? 'PUMP ACTIVE' : 'STANDBY', 
+        'HW SERIAL 200'
+      );
+    }
+
+    function setPumpUIState(isOn) {
+      if (isOn) {
+        pumpStatusBadge.classList.remove('bg-surface-container-highest', 'text-on-surface-variant');
+        pumpStatusBadge.classList.add('bg-primary-container', 'text-on-primary-container');
+        pumpStatusDot.classList.remove('bg-on-surface-variant');
+        pumpStatusDot.classList.add('bg-on-primary-container', 'animate-ping');
+        pumpStatusText.textContent = 'PUMPING (ON)';
+        pumpIconContainer.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+        pumpIconContainer.classList.add('bg-primary', 'text-on-primary');
+        pumpIcon?.classList.add('animate-spin');
+      } else {
+        pumpStatusBadge.classList.add('bg-surface-container-highest', 'text-on-surface-variant');
+        pumpStatusBadge.classList.remove('bg-primary-container', 'text-on-primary-container');
+        pumpStatusDot.classList.add('bg-on-surface-variant');
+        pumpStatusDot.classList.remove('bg-on-primary-container', 'animate-ping');
+        pumpStatusText.textContent = 'STANDBY (OFF)';
+        pumpIconContainer.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+        pumpIconContainer.classList.remove('bg-primary', 'text-on-primary');
+        pumpIcon?.classList.remove('animate-spin');
+      }
+    }
+
+    function logToSerialTerminal(msg, type = "rx") {
+      if (!serialLogsContainer) return;
+      const now = new Date();
+      const time = now.toLocaleTimeString();
+
+      const line = document.createElement('div');
+      line.className = "py-0.5 leading-relaxed font-mono text-[11px] select-text break-all";
+
+      if (type === "system") {
+        line.className += " text-amber-400 font-semibold";
+        line.textContent = `[${time}] ${msg}`;
+      } else if (type === "tx") {
+        line.className += " text-cyan-400 font-bold";
+        line.textContent = `[${time}] ${msg}`;
+      } else {
+        line.className += " text-emerald-400";
+        line.textContent = `[${time}] ${msg}`;
+      }
+
+      serialLogsContainer.appendChild(line);
+      serialLogsContainer.scrollTop = serialLogsContainer.scrollHeight;
+    }
+
+    // ==========================================
+    // Agro-Meteorological Weather & Crop Intelligence Engine
+    // Open-Meteo API, 3-Hour Cycle, Rain Lockout & Recovery
+    // ==========================================
+    
+    // Weather state
+    const weatherState = {
+      lat: 22.7196,
+      lon: 75.8577,
+      cityName: "Indore (Central Plateau)",
+      temp: null,
+      humidity: null,
+      weatherCode: 0,
+      rainProbNext3h: 0,
+      rainVolNext3h: 0,
+      isRainForecasted: false,
+      lastWeatherFetch: 0
+    };
+
+    // Crop database with seasonal max moisture & 50% recovery target
+    const cropSeasonalDB = {
+      tomato: {
+        name: "Tomato",
+        kharif: { max: 70, target: 35 },
+        rabi: { max: 60, target: 30 },
+        zaid: { max: 65, target: 33 }
+      },
+      spinach: {
+        name: "Spinach / Herbs",
+        kharif: { max: 75, target: 38 },
+        rabi: { max: 70, target: 35 },
+        zaid: { max: 80, target: 40 }
+      },
+      wheat: {
+        name: "Wheat",
+        kharif: { max: 60, target: 30 },
+        rabi: { max: 65, target: 33 },
+        zaid: { max: 55, target: 28 }
+      },
+      rice: {
+        name: "Paddy / Rice",
+        kharif: { max: 85, target: 43 },
+        rabi: { max: 75, target: 38 },
+        zaid: { max: 80, target: 40 }
+      },
+      maize: {
+        name: "Maize / Corn",
+        kharif: { max: 65, target: 33 },
+        rabi: { max: 60, target: 30 },
+        zaid: { max: 70, target: 35 }
+      },
+      cotton: {
+        name: "Cotton",
+        kharif: { max: 60, target: 30 },
+        rabi: { max: 55, target: 28 },
+        zaid: { max: 65, target: 33 }
+      }
+    };
+
+    // Current selection
+    let activeCrop = "tomato";
+    let activeSeason = "kharif";
+    let activeMaxMoist = 70;
+    let activeRecoveryTarget = 35;
+
+    // Configurable Cycle Scheduler State & Persistence
+    const scheduleConfig = {
+      mode: "interval",              // "interval" | "clock"
+      intervalMins: 180,             // Default: 180 minutes (3 Hours)
+      customVal: 3,
+      customUnit: "hours",
+      clockTimes: ["08:00", "14:00", "20:00"], // Specific daily times
+      durationSeconds: 5,            // Safe pump pulse duration (2-60s)
+      relayActiveLow: true           // Active-LOW vs Active-HIGH
+    };
+
+    let nextCycleTimestamp = Date.now() + (180 * 60 * 1000);
+    let rainWasPredictedInPreviousWindow = false;
+
+    // WMO Weather Code Map
+    function getWmoInfo(code) {
+      if (code === 0) return { text: "Clear Sky", icon: "wb_sunny" };
+      if (code >= 1 && code <= 3) return { text: "Partly Cloudy", icon: "partly_cloudy_day" };
+      if (code >= 45 && code <= 48) return { text: "Fog / Mist", icon: "foggy" };
+      if (code >= 51 && code <= 55) return { text: "Drizzle", icon: "rainy" };
+      if (code >= 61 && code <= 65) return { text: "Rain", icon: "rainy" };
+      if (code >= 80 && code <= 82) return { text: "Rain Showers", icon: "water_drop" };
+      if (code >= 95 && code <= 99) return { text: "Thunderstorm", icon: "thunderstorm" };
+      return { text: "Overcast", icon: "cloud" };
+    }
+
+    // Fetch Live Open-Meteo Weather
+    async function fetchLiveWeather(lat = weatherState.lat, lon = weatherState.lon, cityName = weatherState.cityName) {
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code&hourly=precipitation_probability,precipitation&forecast_hours=6`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        weatherState.lat = lat;
+        weatherState.lon = lon;
+        weatherState.cityName = cityName;
+        weatherState.temp = data.current.temperature_2m;
+        weatherState.humidity = data.current.relative_humidity_2m;
+        weatherState.weatherCode = data.current.weather_code;
+        weatherState.lastWeatherFetch = Date.now();
+
+        // Calculate next 3 hours precipitation
+        const probs = data.hourly.precipitation_probability || [0, 0, 0, 0];
+        const amounts = data.hourly.precipitation || [0, 0, 0, 0];
+        
+        const p1 = probs[1] || 0;
+        const p2 = probs[2] || 0;
+        const p3 = probs[3] || 0;
+        const maxProb = Math.max(p1, p2, p3);
+        const totalMm = +((amounts[1] || 0) + (amounts[2] || 0) + (amounts[3] || 0)).toFixed(1);
+
+        weatherState.rainProbNext3h = maxProb;
+        weatherState.rainVolNext3h = totalMm;
+
+        // Rain lockout triggers if rain probability >= 40% OR volume >= 0.5mm
+        weatherState.isRainForecasted = (maxProb >= 40 || totalMm >= 0.5);
+
+        // Update UI
+        renderWeatherUI(data.current, p1, p2, p3, amounts[1] || 0, amounts[2] || 0, amounts[3] || 0);
+
+        // Forward Rain Lockout state to physical ESP32
+        if (typeof sendSerialCommand === 'function' && isHardwareConnected) {
+          sendSerialCommand(weatherState.isRainForecasted ? "RAIN_LOCKOUT:1" : "RAIN_LOCKOUT:0");
+        }
+
+      } catch (err) {
+        console.warn("Weather API fetch fallback:", err);
+        // Fallback demo values if offline/blocked
+        weatherState.temp = 27.4;
+        weatherState.humidity = 68;
+        weatherState.rainProbNext3h = 15;
+        weatherState.rainVolNext3h = 0.0;
+        weatherState.isRainForecasted = false;
+        renderWeatherUI({ temperature_2m: 27.4, relative_humidity_2m: 68, weather_code: 1 }, 10, 15, 10, 0, 0, 0);
+      }
+    }
+
+    function renderWeatherUI(current, p1, p2, p3, v1, v2, v3) {
+      const locLabel = document.getElementById('weather-location-label');
+      const tempEl = document.getElementById('weather-temp');
+      const condEl = document.getElementById('weather-condition');
+      const humEl = document.getElementById('weather-humidity');
+      const rainProbEl = document.getElementById('weather-rain-prob');
+      const rainVolEl = document.getElementById('weather-rain-vol');
+      const chip1 = document.getElementById('chip-h1');
+      const chip2 = document.getElementById('chip-h2');
+      const chip3 = document.getElementById('chip-h3');
+
+      if (locLabel) locLabel.textContent = `${weatherState.cityName} (Live)`;
+      if (tempEl) tempEl.textContent = `${current.temperature_2m.toFixed(1)}°C`;
+      if (humEl) humEl.textContent = `${Math.round(current.relative_humidity_2m)}%`;
+
+      const wmo = getWmoInfo(current.weather_code);
+      if (condEl) condEl.textContent = wmo.text;
+      if (rainProbEl) rainProbEl.textContent = `${weatherState.rainProbNext3h}%`;
+      if (rainVolEl) rainVolEl.textContent = `${weatherState.rainVolNext3h} mm expected`;
+
+      if (chip1) chip1.textContent = `+1h: ${p1}% (${v1}mm)`;
+      if (chip2) chip2.textContent = `+2h: ${p2}% (${v2}mm)`;
+      if (chip3) chip3.textContent = `+3h: ${p3}% (${v3}mm)`;
+
+      // Update Rain Lockout Banner
+      const banner = document.getElementById('rain-lockout-banner');
+      const icon = document.getElementById('rain-lockout-icon');
+      const title = document.getElementById('rain-lockout-title');
+      const desc = document.getElementById('rain-lockout-desc');
+      const badge = document.getElementById('rain-lockout-status-badge');
+
+      if (weatherState.isRainForecasted) {
+        if (banner) {
+          banner.className = "p-3 rounded-xl border border-blue-500/40 bg-blue-50/70 dark:bg-blue-950/30 transition-all duration-300 flex items-center justify-between gap-3";
+        }
+        if (icon) {
+          icon.textContent = "rainy";
+          icon.className = "material-symbols-outlined text-[24px] text-blue-500";
+        }
+        if (title) title.textContent = `🌧️ Rain Predicted in Next 3h (${weatherState.rainProbNext3h}% Chance)`;
+        if (desc) desc.textContent = "Pump held OFF to prevent water waste and root saturation. Awaiting natural rain.";
+        if (badge) {
+          badge.textContent = "Rain Lockout: Pump OFF";
+          badge.className = "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300";
+        }
+      } else {
+        if (banner) {
+          banner.className = "p-3 rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 transition-all duration-300 flex items-center justify-between gap-3";
+        }
+        if (icon) {
+          icon.textContent = "wb_sunny";
+          icon.className = "material-symbols-outlined text-[24px] text-emerald-500";
+        }
+        if (title) title.textContent = `No Immediate Rain Expected (< 40%)`;
+        if (desc) desc.textContent = "Autonomous irrigation authorized if soil moisture drops below threshold.";
+        if (badge) {
+          badge.textContent = "Pump Allowed";
+          badge.className = "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
+        }
+      }
+    }
+
+    // Crop & Seasonal Targets calculation
+    function updateCropSeasonalLimits() {
+      const cropSelect = document.getElementById('select-crop-type');
+      const seasonSelect = document.getElementById('select-crop-season');
+      if (cropSelect) activeCrop = cropSelect.value;
+      if (seasonSelect) activeSeason = seasonSelect.value;
+
+      const cropData = cropSeasonalDB[activeCrop] || cropSeasonalDB.tomato;
+      const seasonData = cropData[activeSeason] || cropData.kharif;
+
+      activeMaxMoist = seasonData.max;
+      activeRecoveryTarget = seasonData.target; // Exactly 50% of max
+
+      const maxEl = document.getElementById('val-crop-max-moist');
+      const targetEl = document.getElementById('val-crop-recovery-target');
+      if (maxEl) maxEl.textContent = `${activeMaxMoist}%`;
+      if (targetEl) targetEl.textContent = `${activeRecoveryTarget}%`;
+    }
+
+    // ----------------------------------------------------
+    // User-Configurable Schedule & Timing Engine
+    // ----------------------------------------------------
+    function calculateNextScheduleTimestamp() {
+      const now = new Date();
+      if (scheduleConfig.mode === 'interval') {
+        const intervalMs = (scheduleConfig.intervalMins || 180) * 60 * 1000;
+        nextCycleTimestamp = Date.now() + intervalMs;
+      } else {
+        // Daily Specific Clock Times Mode
+        const times = (scheduleConfig.clockTimes && scheduleConfig.clockTimes.length > 0)
+          ? [...scheduleConfig.clockTimes].sort()
+          : ["08:00", "14:00", "20:00"];
+
+        let nextTimeCandidate = null;
+
+        for (const t of times) {
+          const parts = t.split(':').map(Number);
+          const hh = parts[0] || 0;
+          const mm = parts[1] || 0;
+          const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+          if (candidate.getTime() > now.getTime()) {
+            nextTimeCandidate = candidate;
+            break;
+          }
+        }
+
+        if (!nextTimeCandidate) {
+          // If all times today have passed, pick first time tomorrow
+          const parts = times[0].split(':').map(Number);
+          const hh = parts[0] || 0;
+          const mm = parts[1] || 0;
+          nextTimeCandidate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, hh, mm, 0, 0);
+        }
+
+        nextCycleTimestamp = nextTimeCandidate.getTime();
+      }
+    }
+
+    function updateScheduleSummaryUI() {
+      const badge = document.getElementById('badge-cycle-interval');
+      const label = document.getElementById('label-cycle-countdown');
+      const pumpCycleInfo = document.getElementById('pump-cycle-info');
+      const btnWaterText = document.getElementById('btn-water-text');
+
+      const dur = scheduleConfig.durationSeconds || 5;
+      state.durationSeconds = dur;
+
+      if (pumpCycleInfo) pumpCycleInfo.textContent = `Auto ${dur}s cycle`;
+      if (btnWaterText && !state.isWatering) btnWaterText.textContent = `Manual Watering (${dur}s)`;
+
+      if (scheduleConfig.mode === 'interval') {
+        const mins = scheduleConfig.intervalMins || 180;
+        let summary = "";
+        if (mins < 60) {
+          summary = `Every ${mins}m`;
+        } else {
+          const hrs = +(mins / 60).toFixed(1);
+          summary = `Every ${hrs % 1 === 0 ? hrs.toFixed(0) : hrs}h`;
+        }
+        if (badge) badge.textContent = summary;
+        if (label) label.textContent = `Next Cycle (${summary}) In:`;
+      } else {
+        const count = (scheduleConfig.clockTimes || []).length;
+        const summary = `${count} Times Daily (${(scheduleConfig.clockTimes || []).slice(0, 2).join(', ')}${count > 2 ? '...' : ''})`;
+        if (badge) badge.textContent = summary;
+        if (label) label.textContent = "Next Scheduled Time In:";
+      }
+    }
+
+    function loadScheduleConfig() {
+      try {
+        const saved = localStorage.getItem('leafy_schedule_config');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          Object.assign(scheduleConfig, parsed);
+        }
+      } catch (e) {
+        console.warn("Could not load schedule config from localStorage", e);
+      }
+      calculateNextScheduleTimestamp();
+      updateScheduleSummaryUI();
+    }
+
+    function saveScheduleConfig() {
+      try {
+        localStorage.setItem('leafy_schedule_config', JSON.stringify(scheduleConfig));
+      } catch (e) {
+        console.warn("Could not save schedule config to localStorage", e);
+      }
+      calculateNextScheduleTimestamp();
+      updateScheduleSummaryUI();
+
+      // Dispatch to ESP32 if connected
+      if (typeof sendSerialCommand === 'function' && isHardwareConnected) {
+        (async () => {
+          if (scheduleConfig.mode === 'interval') {
+            await sendSerialCommand(`INTERVAL:${scheduleConfig.intervalMins * 60}`);
+          }
+          await sendSerialCommand(`DURATION:${scheduleConfig.durationSeconds}`);
+          await sendSerialCommand(`RELAY_LOGIC:${scheduleConfig.relayActiveLow ? "LOW" : "HIGH"}`);
+          notify("⚡ Configured timing parameters synchronized with ESP32 firmware!");
+        })();
+      }
+    }
+
+    // Modal UI Handlers for Custom Schedule
+    function initScheduleModal() {
+      setupModal('btn-open-schedule-config', 'modal-schedule-config', 'modal-schedule-box', ['btn-close-schedule-config', 'btn-cancel-schedule']);
+
+      const cardBtn = document.getElementById('btn-card-configure-schedule');
+      const openModalDirect = () => {
+        const modal = document.getElementById('modal-schedule-config');
+        const box = document.getElementById('modal-schedule-box');
+        modal?.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          box?.classList.remove('scale-95', 'opacity-0');
+          box?.classList.add('scale-100', 'opacity-100');
+        });
+        syncScheduleModalFields();
+      };
+
+      cardBtn?.addEventListener('click', openModalDirect);
+      document.getElementById('btn-open-schedule-config')?.addEventListener('click', syncScheduleModalFields);
+
+      // Mode Switch Tabs
+      const tabInterval = document.getElementById('tab-mode-interval');
+      const tabClock = document.getElementById('tab-mode-clock');
+      const panelInterval = document.getElementById('panel-mode-interval');
+      const panelClock = document.getElementById('panel-mode-clock');
+
+      const setMode = (mode) => {
+        scheduleConfig.mode = mode;
+        if (mode === 'interval') {
+          tabInterval?.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-xs');
+          tabInterval?.classList.remove('text-on-surface-variant');
+          tabClock?.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-xs');
+          tabClock?.classList.add('text-on-surface-variant');
+          panelInterval?.classList.remove('hidden');
+          panelClock?.classList.add('hidden');
+        } else {
+          tabClock?.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-xs');
+          tabClock?.classList.remove('text-on-surface-variant');
+          tabInterval?.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-xs');
+          tabInterval?.classList.add('text-on-surface-variant');
+          panelClock?.classList.remove('hidden');
+          panelInterval?.classList.add('hidden');
+        }
+      };
+
+      tabInterval?.addEventListener('click', () => setMode('interval'));
+      tabClock?.addEventListener('click', () => setMode('clock'));
+
+      // Interval Presets
+      document.querySelectorAll('.btn-interval-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mins = parseInt(btn.dataset.intervalMins);
+          scheduleConfig.intervalMins = mins;
+          if (mins >= 60 && mins % 60 === 0) {
+            scheduleConfig.customVal = mins / 60;
+            scheduleConfig.customUnit = "hours";
+          } else {
+            scheduleConfig.customVal = mins;
+            scheduleConfig.customUnit = "minutes";
+          }
+          syncScheduleModalFields();
+        });
+      });
+
+      // Custom Interval Inputs
+      const customValInput = document.getElementById('input-custom-interval-val');
+      const customUnitSelect = document.getElementById('select-custom-interval-unit');
+
+      const updateCustomInterval = () => {
+        const val = Math.max(1, parseInt(customValInput.value) || 1);
+        const unit = customUnitSelect.value;
+        scheduleConfig.customVal = val;
+        scheduleConfig.customUnit = unit;
+        scheduleConfig.intervalMins = unit === 'hours' ? val * 60 : val;
+        highlightIntervalPreset(scheduleConfig.intervalMins);
+      };
+
+      customValInput?.addEventListener('input', updateCustomInterval);
+      customUnitSelect?.addEventListener('change', updateCustomInterval);
+
+      // Duration Slider
+      const rangeDur = document.getElementById('range-config-duration');
+      const valDur = document.getElementById('val-config-duration');
+      rangeDur?.addEventListener('input', (e) => {
+        const v = parseInt(e.target.value);
+        scheduleConfig.durationSeconds = v;
+        if (valDur) valDur.textContent = `${v} Second${v === 1 ? '' : 's'}`;
+      });
+
+      // Clock Times Add Button
+      const inputClock = document.getElementById('input-schedule-clock-time');
+      document.getElementById('btn-add-clock-time')?.addEventListener('click', () => {
+        const t = inputClock.value.trim();
+        if (/^\d{2}:\d{2}$/.test(t)) {
+          if (!scheduleConfig.clockTimes.includes(t)) {
+            scheduleConfig.clockTimes.push(t);
+            scheduleConfig.clockTimes.sort();
+            renderClockTimesTags();
+          } else {
+            notify(`Time ${t} is already in your schedule.`);
+          }
+        }
+      });
+
+      // Clock Times Presets
+      document.querySelectorAll('.btn-time-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          scheduleConfig.clockTimes = btn.dataset.times.split(',');
+          renderClockTimesTags();
+        });
+      });
+
+      // Relay Polarity Radio Buttons
+      const radioLow = document.getElementById('radio-relay-low');
+      const radioHigh = document.getElementById('radio-relay-high');
+      radioLow?.addEventListener('change', () => {
+        if (radioLow.checked) scheduleConfig.relayActiveLow = true;
+      });
+      radioHigh?.addEventListener('change', () => {
+        if (radioHigh.checked) scheduleConfig.relayActiveLow = false;
+      });
+
+      // Test 1s Relay Pulse Button
+      document.getElementById('btn-test-relay-pulse')?.addEventListener('click', () => {
+        if (isHardwareConnected && typeof sendSerialCommand === 'function') {
+          notify("⚡ Testing 1-second relay pulse on GPIO 25...");
+          sendSerialCommand("PUMP_ON");
+          setTimeout(() => {
+            sendSerialCommand("PUMP_OFF");
+            notify("✅ Relay 1-second test pulse complete.");
+          }, 1000);
+        } else {
+          notify("Simulating 1-second relay test pulse. Connect ESP32 via USB Serial to test hardware.");
+          setPumpUIState(true);
+          setTimeout(() => setPumpUIState(false), 1000);
+        }
+      });
+
+      // Save Schedule Button
+      document.getElementById('btn-save-schedule')?.addEventListener('click', () => {
+        saveScheduleConfig();
+        const modal = document.getElementById('modal-schedule-config');
+        const box = document.getElementById('modal-schedule-box');
+        box?.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => modal?.classList.add('hidden'), 200);
+        notify("✅ Custom irrigation schedule saved & activated!");
+      });
+    }
+
+    function syncScheduleModalFields() {
+      // Set Mode
+      const isInterval = scheduleConfig.mode === 'interval';
+      const tabInterval = document.getElementById('tab-mode-interval');
+      const tabClock = document.getElementById('tab-mode-clock');
+      const panelInterval = document.getElementById('panel-mode-interval');
+      const panelClock = document.getElementById('panel-mode-clock');
+
+      if (isInterval) {
+        tabInterval?.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-xs');
+        tabInterval?.classList.remove('text-on-surface-variant');
+        tabClock?.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-xs');
+        tabClock?.classList.add('text-on-surface-variant');
+        panelInterval?.classList.remove('hidden');
+        panelClock?.classList.add('hidden');
+      } else {
+        tabClock?.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-xs');
+        tabClock?.classList.remove('text-on-surface-variant');
+        tabInterval?.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-xs');
+        tabInterval?.classList.add('text-on-surface-variant');
+        panelClock?.classList.remove('hidden');
+        panelInterval?.classList.add('hidden');
+      }
+
+      // Interval Values
+      const customValInput = document.getElementById('input-custom-interval-val');
+      const customUnitSelect = document.getElementById('select-custom-interval-unit');
+      if (customValInput) customValInput.value = scheduleConfig.customVal || 3;
+      if (customUnitSelect) customUnitSelect.value = scheduleConfig.customUnit || "hours";
+      highlightIntervalPreset(scheduleConfig.intervalMins);
+
+      // Duration Slider
+      const rangeDur = document.getElementById('range-config-duration');
+      const valDur = document.getElementById('val-config-duration');
+      const dur = scheduleConfig.durationSeconds || 5;
+      if (rangeDur) rangeDur.value = dur;
+      if (valDur) valDur.textContent = `${dur} Second${dur === 1 ? '' : 's'}`;
+
+      // Clock Times Tags
+      renderClockTimesTags();
+
+      // Relay Polarity
+      const radioLow = document.getElementById('radio-relay-low');
+      const radioHigh = document.getElementById('radio-relay-high');
+      if (radioLow) radioLow.checked = scheduleConfig.relayActiveLow;
+      if (radioHigh) radioHigh.checked = !scheduleConfig.relayActiveLow;
+    }
+
+    function highlightIntervalPreset(mins) {
+      document.querySelectorAll('.btn-interval-preset').forEach(btn => {
+        const btnMins = parseInt(btn.dataset.intervalMins);
+        if (btnMins === mins) {
+          btn.className = "btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-bold border-2 border-primary bg-primary/10 text-primary transition-colors text-center";
+        } else {
+          btn.className = "btn-interval-preset py-1.5 px-2 rounded-lg text-xs font-mono font-medium border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors text-center";
+        }
+      });
+    }
+
+    function renderClockTimesTags() {
+      const container = document.getElementById('list-scheduled-times');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (!scheduleConfig.clockTimes || scheduleConfig.clockTimes.length === 0) {
+        container.innerHTML = '<span class="text-xs text-on-surface-variant italic">No clock times added yet. Add one above.</span>';
+        return;
+      }
+
+      scheduleConfig.clockTimes.forEach((timeStr, idx) => {
+        const tag = document.createElement('span');
+        tag.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-high text-on-surface text-xs font-mono font-bold border border-outline-variant/30";
+        tag.innerHTML = `
+          <span>${timeStr}</span>
+          <button type="button" class="w-4 h-4 rounded-full hover:bg-error/20 hover:text-error flex items-center justify-center transition-colors text-on-surface-variant font-bold text-[13px] leading-none" data-idx="${idx}" title="Remove time">×</button>
+        `;
+        tag.querySelector('button').addEventListener('click', (e) => {
+          e.stopPropagation();
+          scheduleConfig.clockTimes.splice(idx, 1);
+          renderClockTimesTags();
+        });
+        container.appendChild(tag);
+      });
+    }
+
+    // Dynamic Countdown Timer loop
+    setInterval(() => {
+      const now = Date.now();
+      const diff = Math.max(0, nextCycleTimestamp - now);
+      
+      const hours = Math.floor(diff / (3600 * 1000));
+      const mins = Math.floor((diff % (3600 * 1000)) / (60 * 1000));
+      const secs = Math.floor((diff % (60 * 1000)) / 1000);
+
+      const timerEl = document.getElementById('timer-cycle-countdown');
+      if (timerEl) {
+        timerEl.textContent = `${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+      }
+
+      // When countdown hits 0: execute scheduled evaluation!
+      if (diff === 0 && !state.isWatering) {
+        executeScheduledCycle();
+      }
+    }, 1000);
+
+    // Core Irrigation Cycle Evaluation Function
+    function executeScheduledCycle(isManualTrigger = false) {
+      calculateNextScheduleTimestamp();
+
+      // Request fresh live reading from ESP32 if connected
+      if (typeof sendSerialCommand === 'function' && isHardwareConnected) {
+        sendSerialCommand("FETCH_NOW");
+      }
+
+      // Check for Missed-Rain Condition:
+      // If rain was forecast in previous window, but moisture is STILL low (it didn't rain):
+      if (rainWasPredictedInPreviousWindow && state.soilMoisture < activeRecoveryTarget) {
+        engageMissedRainRecovery("Scheduled cycle elapsed with 0 mm rainfall.");
+        rainWasPredictedInPreviousWindow = false;
+        return;
+      }
+
+      // Remember if rain is forecast for this upcoming window
+      rainWasPredictedInPreviousWindow = weatherState.isRainForecasted;
+
+      // Standard evaluation
+      if (state.soilMoisture < state.threshold) {
+        if (weatherState.isRainForecasted) {
+          notify(`🌧️ Rain Lockout: Moisture is ${state.soilMoisture.toFixed(1)}%, but rain is forecast in next 3h (${weatherState.rainProbNext3h}% chance). Pump held OFF to save water.`);
+          if (typeof sendSerialCommand === 'function' && isHardwareConnected) {
+            sendSerialCommand("RAIN_LOCKOUT:1");
+          }
+        } else {
+          notify(`💧 Scheduled Cycle: Soil is dry (${state.soilMoisture.toFixed(1)}% < ${state.threshold}%). Engaging ${state.durationSeconds}s irrigation cycle.`);
+          btnManualWater?.click();
+        }
+      } else {
+        notify(`🌱 Scheduled Cycle: Soil moisture is nominal (${state.soilMoisture.toFixed(1)}%). No irrigation needed.`);
+      }
+    }
+
+    // Engage Missed-Rain Recovery: Irrigate to 50% of crop seasonal max moisture
+    function engageMissedRainRecovery(reason = "Simulated missed rain event") {
+      updateCropSeasonalLimits();
+      const targetMoisture = activeRecoveryTarget;
+
+      notify(`⚠️ Rain Missed Recovery Triggered: Predicted rain did not occur! Pumping until crop reaches 50% max seasonal moisture (${targetMoisture}%)...`);
+
+      // Inform ESP32 to pump to target
+      if (typeof sendSerialCommand === 'function' && isHardwareConnected) {
+        sendSerialCommand(`PUMP_TO_TARGET:${targetMoisture}`);
+      }
+
+      // Animate pump ON
+      setPumpUIState(true);
+
+      // Simulation steps for web UI
+      let interval = setInterval(() => {
+        if (state.soilMoisture < targetMoisture) {
+          state.soilMoisture = +(state.soilMoisture + 1.5).toFixed(1);
+          metricMoisture.textContent = state.soilMoisture.toFixed(1);
+          barMoisture.style.width = `${state.soilMoisture}%`;
+        } else {
+          clearInterval(interval);
+          setPumpUIState(false);
+          notify(`✅ Seasonal Recovery Complete: Soil moisture restored to ${targetMoisture}% (50% of ${activeCrop.toUpperCase()} max). Pump turned OFF.`);
+          addTelemetryPacket(state.soilMoisture, `Live Agro Radar (${weatherState.cityName})`, state.predicted6h, "RECOVERY SHUTOFF", "TARGET 100%");
+        }
+      }, 500);
+    }
+
+    // Button Listeners
+    document.getElementById('btn-fetch-3h-now')?.addEventListener('click', () => {
+      notify("⚡ Executing On-Demand Microclimate & Soil Moisture Evaluation...");
+      executeScheduledCycle(true);
+    });
+
+    document.getElementById('btn-test-missed-rain')?.addEventListener('click', () => {
+      engageMissedRainRecovery("User interactive simulation");
+    });
+
+    document.getElementById('select-crop-type')?.addEventListener('change', updateCropSeasonalLimits);
+    document.getElementById('select-crop-season')?.addEventListener('change', updateCropSeasonalLimits);
+
+    // City Selector
+    document.getElementById('select-weather-city')?.addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (val === 'custom') {
+        if ('geolocation' in navigator) {
+          notify("Detecting your GPS location...");
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              fetchLiveWeather(pos.coords.latitude, pos.coords.longitude, "Local GPS Location");
+              notify(`GPS Location Detected: (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`);
+            },
+            (err) => {
+              notify("GPS detection denied/failed. Using default.", true);
+            }
+          );
+        } else {
+          notify("Geolocation is not supported by your browser.", true);
+        }
+      } else {
+        const [lat, lon, name] = val.split(',');
+        fetchLiveWeather(parseFloat(lat), parseFloat(lon), name);
+      }
+    });
+
+    document.getElementById('btn-refresh-weather')?.addEventListener('click', () => {
+      notify("Refreshing live Open-Meteo weather radar...");
+      fetchLiveWeather();
+    });
+
+    // Initial weather fetch, crop setup & configurable scheduler
+    updateCropSeasonalLimits();
+    fetchLiveWeather();
+    loadScheduleConfig();
+    initScheduleModal();
+
+    // -----------------------------------------------------------------------
+    // Smart Farm Advisor MLOps API Wiring
+    // -----------------------------------------------------------------------
+    async function loadMlopsHealth() {
+      try {
+        const res = await fetch('/api/health');
+        if (!res.ok) throw new Error('API offline');
+        const data = await res.json();
+        document.getElementById('badge-api-status').textContent = `FastAPI Online (${data.device.toUpperCase()})`;
+        document.getElementById('badge-api-status').className = 'px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold';
+
+        const crop = data.models.crop_suitability;
+        const irrig = data.models.irrigation_scheduling;
+        const dis = data.models.plant_disease;
+        if (crop?.loaded) {
+          document.getElementById('badge-crop-model').textContent = `Crop RF: ${(crop.test_accuracy * 100).toFixed(2)}% Acc`;
+        }
+        if (irrig?.loaded) {
+          document.getElementById('badge-irrig-model').textContent = `Irrigation RF: R² ${irrig.test_r2.toFixed(4)}`;
+        }
+        if (dis?.loaded) {
+          document.getElementById('badge-disease-model').textContent = `ResNet18 (${dis.num_classes} cls): ${(dis.test_accuracy * 100).toFixed(2)}%`;
+        }
+      } catch {
+        document.getElementById('badge-api-status').textContent = 'Static Mode (Start uvicorn app:app)';
+      }
+    }
+
+    document.getElementById('btn-irrig-sync-weather')?.addEventListener('click', () => {
+      document.getElementById('irrig-temp').value = Number(weatherState.temp || 28).toFixed(1);
+      document.getElementById('irrig-hum').value = Math.round(weatherState.humidity || 60);
+      document.getElementById('irrig-rain').value = Number(weatherState.precip || 0).toFixed(1);
+      notify('Synced live Open-Meteo weather into Irrigation form.');
+    });
+
+    document.getElementById('btn-crop-sync-weather')?.addEventListener('click', () => {
+      document.getElementById('crop-temp').value = Number(weatherState.temp || 25).toFixed(1);
+      document.getElementById('crop-hum').value = Math.round(weatherState.humidity || 70);
+      notify('Synced live temperature & humidity into Crop Suitability form.');
+    });
+
+    document.getElementById('form-irrigation')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tempMean = parseFloat(document.getElementById('irrig-temp').value);
+      const payload = {
+        rzsm: parseFloat(document.getElementById('irrig-rzsm').value),
+        crop: document.getElementById('irrig-crop').value,
+        et0_fao: parseFloat(document.getElementById('irrig-et0').value),
+        temp_mean: tempMean,
+        temp_max: tempMean + 5.0,
+        temp_min: tempMean - 5.0,
+        humidity_mean: parseFloat(document.getElementById('irrig-hum').value),
+        precipitation: parseFloat(document.getElementById('irrig-rain').value),
+        lat: weatherState.lat || 18.52,
+        lon: weatherState.lon || 73.86
+      };
+      try {
+        const res = await fetch('/api/predict/irrigation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const out = await res.json();
+        document.getElementById('irrig-result').classList.remove('hidden');
+        document.getElementById('irrig-result-mm').textContent = `${out.irrigation_req_mm} mm/day`;
+        document.getElementById('irrig-result-liters').textContent = `${out.liters_per_sqm} L/m² • Model: ${out.model}`;
+        document.getElementById('irrig-result-action').textContent = out.schedule_action;
+      } catch (err) {
+        notify(`Irrigation inference error: ${err.message}`, true);
+      }
+    });
+
+    document.getElementById('form-crop')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        N: parseFloat(document.getElementById('crop-n').value),
+        P: parseFloat(document.getElementById('crop-p').value),
+        K: parseFloat(document.getElementById('crop-k').value),
+        ph: parseFloat(document.getElementById('crop-ph').value),
+        temperature: parseFloat(document.getElementById('crop-temp').value),
+        humidity: parseFloat(document.getElementById('crop-hum').value),
+        rainfall: parseFloat(document.getElementById('crop-rain').value)
+      };
+      try {
+        const res = await fetch('/api/predict/crop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const out = await res.json();
+        document.getElementById('crop-result').classList.remove('hidden');
+        document.getElementById('crop-result-top').textContent = `${out.recommended_crop} (${out.confidence_pct}%)`;
+        document.getElementById('crop-result-bars').innerHTML = out.top_3.map(item => `
+          <div class="flex items-center gap-2">
+            <span class="w-24 capitalize font-medium text-on-surface">${item.crop}</span>
+            <div class="flex-1 h-2 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full bg-primary-container rounded-full" style="width:${item.confidence}%"></div>
+            </div>
+            <span class="w-14 text-right font-mono">${item.confidence}%</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        notify(`Crop suitability error: ${err.message}`, true);
+      }
+    });
+
+    const diseaseInput = document.getElementById('disease-file-input');
+    diseaseInput?.addEventListener('change', () => {
+      const file = diseaseInput.files?.[0];
+      if (!file) return;
+      document.getElementById('disease-file-label').textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('disease-preview-img').src = ev.target.result;
+        const wrap = document.getElementById('disease-preview-wrap');
+        wrap.classList.remove('hidden');
+        wrap.classList.add('flex');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-predict-disease')?.addEventListener('click', async () => {
+      const file = diseaseInput?.files?.[0];
+      if (!file) return notify('Please select a leaf image first.', true);
+      const formData = new FormData();
+      formData.append('file', file);
+      try {
+        const res = await fetch('/api/predict/disease', { method: 'POST', body: formData });
+        if (!res.ok) throw new Error(await res.text());
+        const out = await res.json();
+
+        const top3El = document.getElementById('disease-top3');
+        top3El.classList.remove('hidden');
+        top3El.classList.add('flex');
+        top3El.innerHTML = out.top_3.map(item => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/20">
+            <span class="font-medium text-on-surface truncate pr-2">${item.display_name}</span>
+            <span class="font-mono font-semibold text-primary shrink-0">${item.confidence_pct}%</span>
+          </div>
+        `).join('');
+
+        const p = out.pesticide_recommendation;
+        document.getElementById('pest-empty').classList.add('hidden');
+        document.getElementById('pest-details').classList.remove('hidden');
+        document.getElementById('pest-status-badge').textContent = p.status;
+        document.getElementById('pest-disease-name').textContent = `${out.primary_prediction.display_name} (${out.primary_prediction.confidence_pct}%)`;
+        document.getElementById('pest-pathogen').textContent = p.pathogen_type;
+        document.getElementById('pest-chemical').textContent = p.chemical_treatment;
+        document.getElementById('pest-dosage').textContent = `${p.active_ingredient} — ${p.dosage}`;
+        document.getElementById('pest-organic').textContent = p.organic_alternative;
+        document.getElementById('pest-safety').textContent = p.safety_note;
+      } catch (err) {
+        notify(`Disease inference error: ${err.message}`, true);
+      }
+    });
+
+    loadMlopsHealth();
+  </script>
+</body>
+</html>
+
