@@ -618,58 +618,8 @@
         </div>
       </section>
 
-      <!-- Row 4: MLOps Model Benchmarks & Live Inference Audit Log -->
+      <!-- Row 4: Live Inference Audit Log -->
       <section id="panel-mlops" data-module="mlops" class="module-panel flex flex-col gap-6">
-        <!-- Model Comparison & Cloud Architecture -->
-        <div class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="font-headline font-bold text-lg text-on-surface">MLOps Model Selection &amp; Benchmark Registry</h3>
-              <p class="text-xs text-on-surface-variant">Trained &amp; evaluated artifacts served via FastAPI + Docker on AWS App Runner / EC2</p>
-            </div>
-            <span class="px-3 py-1 rounded-full bg-secondary-container/50 text-on-secondary-container text-xs font-semibold self-start sm:self-auto">
-              3 Production Models Active
-            </span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-outline-variant/30 text-on-surface-variant uppercase tracking-wider">
-                  <th class="py-2.5 px-3 font-semibold">Module</th>
-                  <th class="py-2.5 px-3 font-semibold">Selected Model</th>
-                  <th class="py-2.5 px-3 font-semibold">Baseline Compared</th>
-                  <th class="py-2.5 px-3 font-semibold">Validation / Test Score</th>
-                  <th class="py-2.5 px-3 font-semibold">Data Source</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-surface-container">
-                <tr>
-                  <td class="py-3 px-3 font-semibold text-on-surface">Smart Irrigation</td>
-                  <td class="py-3 px-3 font-mono text-primary font-semibold">RandomForestRegressor</td>
-                  <td class="py-3 px-3 text-on-surface-variant">XGBRegressor (R² 0.9937)</td>
-                  <td class="py-3 px-3 font-mono font-semibold">RMSE 2.288 mm • R² 0.9964</td>
-                  <td class="py-3 px-3 text-on-surface-variant">India RZSM NetCDF + Open-Meteo ET₀</td>
-                </tr>
-                <tr>
-                  <td class="py-3 px-3 font-semibold text-on-surface">Plant Disease + IPM</td>
-                  <td class="py-3 px-3 font-mono text-primary font-semibold">ResNet18 (ImageNet + FT)</td>
-                  <td class="py-3 px-3 text-on-surface-variant">Stage-1 Head Warmup (92.03%)</td>
-                  <td class="py-3 px-3 font-mono font-semibold">Test Acc 99.23% • F1 0.9898</td>
-                  <td class="py-3 px-3 text-on-surface-variant">PlantVillage (54,305 images, 38 classes)</td>
-                </tr>
-                <tr>
-                  <td class="py-3 px-3 font-semibold text-on-surface">Crop Suitability</td>
-                  <td class="py-3 px-3 font-mono text-primary font-semibold">RandomForestClassifier</td>
-                  <td class="py-3 px-3 text-on-surface-variant">XGBClassifier (98.64%)</td>
-                  <td class="py-3 px-3 font-mono font-semibold">Test Acc 99.55% • CV 99.43%</td>
-                  <td class="py-3 px-3 text-on-surface-variant">NPK + Climate Dataset (2,200 rows, 22 crops)</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
         <!-- Live Inference Audit Log -->
         <div class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
           <div class="flex items-center justify-between">
