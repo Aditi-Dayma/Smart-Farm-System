@@ -1,0 +1,4 @@
+models/resnet18_plantvillage_best.pth
+Dockerfile
+.dockerignore
+AWS_DEPLOYMENT.md

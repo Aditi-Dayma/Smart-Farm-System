@@ -16,15 +16,12 @@ from typing import Any
 
 import joblib
 import numpy as np
-import pandas as pd
-import torch
-import torch.nn as nn
+import onnxruntime as ort
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import BaseModel, Field
-from torchvision import models, transforms
 
 ROOT_DIR = Path(__file__).resolve().parent
 MODELS_DIR = ROOT_DIR / "models"
@@ -32,7 +29,8 @@ CROP_MODEL_PATH = MODELS_DIR / "best_crop_model.joblib"
 CROP_METRICS_PATH = MODELS_DIR / "crop_model_comparison.json"
 IRRIGATION_MODEL_PATH = MODELS_DIR / "best_irrigation_model.joblib"
 IRRIGATION_METRICS_PATH = MODELS_DIR / "irrigation_model_comparison.json"
-DISEASE_MODEL_PATH = MODELS_DIR / "resnet18_plantvillage_best.pth"
+DISEASE_MODEL_PATH = MODELS_DIR / "resnet18_plantvillage_best.onnx"
+DISEASE_META_PATH = MODELS_DIR / "resnet18_metadata.json"
 DISEASE_METRICS_PATH = MODELS_DIR / "resnet18_metrics.json"
 INDEX_HTML_PATH = ROOT_DIR / "index.html"
 
@@ -119,14 +117,32 @@ def build_pesticide_recommendation(class_name: str) -> dict[str, Any]:
 class ModelRegistry:
     crop_bundle: dict[str, Any] | None = None
     irrigation_bundle: dict[str, Any] | None = None
-    disease_model: nn.Module | None = None
+    disease_session: ort.InferenceSession | None = None
     disease_classes: list[str] = []
-    disease_transform: transforms.Compose | None = None
-    device: torch.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    disease_mean: np.ndarray = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+    disease_std: np.ndarray = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+    device: str = "cpu"
     metrics_summary: dict[str, Any] = {}
 
 
 registry = ModelRegistry()
+
+
+def preprocess_disease_image(image: Image.Image, mean: np.ndarray, std: np.ndarray) -> np.ndarray:
+    """Resize(256), CenterCrop(224), and ImageNet-normalize an RGB image for ResNet18 ONNX."""
+    w, h = image.size
+    if w < h:
+        new_w, new_h = 256, int(round(256 * h / w))
+    else:
+        new_w, new_h = int(round(256 * w / h)), 256
+    image = image.resize((new_w, new_h), Image.Resampling.BILINEAR)
+    left = (new_w - 224) // 2
+    top = (new_h - 224) // 2
+    image = image.crop((left, top, left + 224, top + 224))
+    arr = np.asarray(image, dtype=np.float32) / 255.0
+    arr = (arr - mean) / std
+    arr = np.transpose(arr, (2, 0, 1))
+    return np.expand_dims(arr, axis=0)
 
 
 @app.on_event("startup")
@@ -137,25 +153,14 @@ def load_models() -> None:
     if IRRIGATION_MODEL_PATH.exists():
         registry.irrigation_bundle = joblib.load(IRRIGATION_MODEL_PATH)
 
-    if DISEASE_MODEL_PATH.exists():
-        ckpt = torch.load(DISEASE_MODEL_PATH, map_location=registry.device, weights_only=True)
-        classes = ckpt["class_names"]
-        model = models.resnet18(weights=None)
-        model.fc = nn.Linear(model.fc.in_features, len(classes))
-        model.load_state_dict(ckpt["model_state_dict"])
-        model.to(registry.device)
-        model.eval()
-        registry.disease_model = model
-        registry.disease_classes = classes
-        mean = ckpt.get("imagenet_mean", [0.485, 0.456, 0.406])
-        std = ckpt.get("imagenet_std", [0.229, 0.224, 0.225])
-        registry.disease_transform = transforms.Compose(
-            [
-                transforms.Resize(256),
-                transforms.CenterCrop(224),
-                transforms.ToTensor(),
-                transforms.Normalize(mean, std),
-            ]
+    if DISEASE_MODEL_PATH.exists() and DISEASE_META_PATH.exists():
+        meta = json.loads(DISEASE_META_PATH.read_text(encoding="utf-8"))
+        registry.disease_classes = meta["class_names"]
+        registry.disease_mean = np.array(meta.get("imagenet_mean", [0.485, 0.456, 0.406]), dtype=np.float32)
+        registry.disease_std = np.array(meta.get("imagenet_std", [0.229, 0.224, 0.225]), dtype=np.float32)
+        registry.disease_session = ort.InferenceSession(
+            str(DISEASE_MODEL_PATH),
+            providers=["CPUExecutionProvider"],
         )
 
     for key, path in [
@@ -232,7 +237,7 @@ def health() -> dict[str, Any]:
                 "supported_crops": list(registry.irrigation_bundle["crop_encoder"].classes_) if registry.irrigation_bundle else [],
             },
             "plant_disease": {
-                "loaded": registry.disease_model is not None,
+                "loaded": registry.disease_session is not None,
                 "algorithm": "ResNet18 (Transfer Learning)",
                 "num_classes": len(registry.disease_classes),
                 "test_accuracy": dis_m.get("test_accuracy"),
@@ -248,7 +253,7 @@ def predict_crop(req: CropRequest) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail="Crop suitability model not loaded.")
 
     bundle = registry.crop_bundle
-    features = pd.DataFrame([[req.N, req.P, req.K, req.temperature, req.humidity, req.ph, req.rainfall]], columns=bundle["feature_names"])
+    features = np.array([[req.N, req.P, req.K, req.temperature, req.humidity, req.ph, req.rainfall]], dtype=np.float64)
     probs = bundle["model"].predict_proba(features)[0]
     top_idx = np.argsort(probs)[::-1][:3]
     classes = bundle["label_encoder"].classes_
@@ -304,8 +309,8 @@ def predict_irrigation(req: IrrigationRequest) -> dict[str, Any]:
         "lon": req.lon,
         "crop_encoded": crop_encoded,
     }
-    x_df = pd.DataFrame([[row[col] for col in bundle["feature_names"]]], columns=bundle["feature_names"])
-    pred_mm = max(0.0, float(bundle["model"].predict(x_df)[0]))
+    x_arr = np.array([[row[col] for col in bundle["feature_names"]]], dtype=np.float64)
+    pred_mm = max(0.0, float(bundle["model"].predict(x_arr)[0]))
 
     if pred_mm < 2.0:
         action = "Hold — Adequate Soil Moisture"
@@ -329,7 +334,7 @@ def predict_irrigation(req: IrrigationRequest) -> dict[str, Any]:
 
 @app.post("/api/predict/disease")
 async def predict_disease(file: UploadFile = File(...)) -> dict[str, Any]:
-    if registry.disease_model is None or registry.disease_transform is None:
+    if registry.disease_session is None:
         raise HTTPException(status_code=503, detail="Plant disease model not loaded.")
 
     content = await file.read()
@@ -338,10 +343,10 @@ async def predict_disease(file: UploadFile = File(...)) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid image file: {exc}") from exc
 
-    tensor = registry.disease_transform(image).unsqueeze(0).to(registry.device)
-    with torch.no_grad():
-        logits = registry.disease_model(tensor)
-        probs = torch.softmax(logits, dim=1)[0].cpu().numpy()
+    tensor = preprocess_disease_image(image, registry.disease_mean, registry.disease_std)
+    logits = registry.disease_session.run(["logits"], {"input": tensor})[0][0]
+    exp_logits = np.exp(logits - np.max(logits))
+    probs = exp_logits / np.sum(exp_logits)
 
     top_idx = np.argsort(probs)[::-1][:3]
     top_predictions = [
